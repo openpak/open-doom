@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -101,6 +102,7 @@ func IsBnetPath(path string) bool {
 		strings.HasPrefix(path, "/notification/") ||
 		strings.HasPrefix(path, "/bnet-files/") ||
 		strings.HasPrefix(path, "/bnet-media/") ||
+		strings.HasPrefix(path, "/image/") ||
 		path == "/external-login" ||
 		path == "/create-quick-account" ||
 		path == "/upgrade-token"
@@ -128,6 +130,9 @@ func (s *Service) Handler() http.Handler {
 			return
 		case strings.HasPrefix(path, "/bnet-media/"):
 			s.handleMediaDownload(w, r)
+			return
+		case strings.HasPrefix(path, "/image/"):
+			s.handleImageProxy(w, r)
 			return
 
 		// Starcore service status & BDK telemetry logs
@@ -687,6 +692,46 @@ func (s *Service) handleMediaDownload(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(buf)
 }
 
+// handleImageProxy decodes BDK v2's AWS Serverless Image Handler path
+// (/image/<base64({"bucket":..., "key":"bnet-media/<id>/...", ...})>) and serves the mod cover.
+func (s *Service) handleImageProxy(w http.ResponseWriter, r *http.Request) {
+	raw := strings.TrimSpace(strings.TrimPrefix(r.URL.Path, "/image/"))
+	raw = strings.Trim(raw, "/")
+	var decoded []byte
+	var err error
+	for _, enc := range []*base64.Encoding{
+		base64.StdEncoding,
+		base64.RawStdEncoding,
+		base64.URLEncoding,
+		base64.RawURLEncoding,
+	} {
+		if decoded, err = enc.DecodeString(raw); err == nil {
+			break
+		}
+	}
+	if err != nil || len(decoded) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	var req struct {
+		Key string `json:"key"`
+	}
+	if err := json.Unmarshal(decoded, &req); err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	key := strings.TrimPrefix(strings.TrimSpace(req.Key), "/")
+	key = strings.TrimPrefix(key, "bnet-media/")
+	parts := strings.Split(key, "/")
+	if len(parts) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	r2 := r.Clone(r.Context())
+	r2.URL.Path = "/bnet-media/" + parts[0] + "/cover.jpg"
+	s.handleMediaDownload(w, r2)
+}
+
 func renderFallbackCoverJPEG(seed int64) []byte {
 	const w, h = 640, 360
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -908,7 +953,7 @@ func (s *Service) viewerAccountID(r *http.Request) string {
 
 func (s *Service) resolveSession(r *http.Request, body map[string]any) (store.BnetSession, bool) {
 	candidates := []string{}
-	for _, h := range []string{"X-Access-Token", "X-Session-Id", "X-Bnet-Session", "Authorization"} {
+	for _, h := range []string{"X-Session-Token", "X-Access-Token", "X-Session-Id", "X-Bnet-Session", "Authorization"} {
 		v := strings.TrimSpace(r.Header.Get(h))
 		if v == "" {
 			continue
