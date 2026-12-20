@@ -195,7 +195,7 @@ func (s *Service) Handler() http.Handler {
 			return
 
 		// UGC Mods v2 API
-		case path == "/ugcmods/v2/curated" || path == "/ugcmods/v2/curated/":
+		case strings.HasPrefix(path, "/ugcmods/v2/curated"):
 			s.handleCurated(w, r)
 			return
 		case path == "/ugcmods/v2/content/subscribe" || path == "/ugcmods/v2/content/subscribe/":
@@ -381,8 +381,13 @@ func (s *Service) handleCurated(w http.ResponseWriter, r *http.Request) {
 		objs = append(objs, s.formatContent(m, viewerID))
 	}
 
+	curatedID := strings.Trim(strings.TrimPrefix(r.URL.Path, "/ugcmods/v2/curated"), "/")
+	if curatedID == "" {
+		curatedID = "featured"
+	}
+
 	writePlatformOK(w, map[string]any{
-		"id":                 "featured",
+		"id":                 curatedID,
 		"name":               "Featured Mods",
 		"description":        "Hand-picked open-license DOOM campaigns and deathmatch arenas on OpenDoom.",
 		"product":            "DOOM",
@@ -716,7 +721,7 @@ func (s *Service) formatContent(m store.Mod, viewerID string) map[string]any {
 		utime = ctime
 	}
 
-	downloadURL := fmt.Sprintf("https://ugcmods.bethesda.net/bnet-files/%d/%s", m.ID, m.WadFilename)
+	downloadURL := fmt.Sprintf("https://api.bethesda.net/bnet-files/%d/%s", m.ID, m.WadFilename)
 	slotObj := map[string]any{
 		"size":         m.WadSize,
 		"etag":         m.WadMD5,
@@ -755,7 +760,7 @@ func (s *Service) formatContent(m store.Mod, viewerID string) map[string]any {
 		mediaItem := map[string]any{
 			"media_id":       idStr + "-cover",
 			"classification": "CLASSIFICATION_COVER_IMAGE",
-			"s3bucket":       "ugcmods.bethesda.net",
+			"s3bucket":       "api.bethesda.net",
 			"s3key":          fmt.Sprintf("bnet-media/%d/%s", m.ID, base),
 			"filename":       base,
 			"file_type":      ft,
