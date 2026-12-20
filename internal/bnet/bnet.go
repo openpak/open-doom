@@ -376,9 +376,11 @@ func (s *Service) handleCurated(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	objs := make([]map[string]any, 0, len(featured))
+	items := make([]map[string]any, 0, len(featured))
 	for _, m := range featured {
-		objs = append(objs, s.formatContent(m, viewerID))
+		items = append(items, map[string]any{
+			"data": s.formatContent(m, viewerID),
+		})
 	}
 
 	curatedID := strings.Trim(strings.TrimPrefix(r.URL.Path, "/ugcmods/v2/curated"), "/")
@@ -394,15 +396,9 @@ func (s *Service) handleCurated(w http.ResponseWriter, r *http.Request) {
 		"used_by":            "DOOM",
 		"hardware_platforms": []string{"NINTENDOSWITCH", "WINDOWS"},
 		"custom_data":        map[string]any{},
-		"content": map[string]any{
-			"data": objs,
-		},
-		"collection": map[string]any{
-			"data": []any{},
-		},
-		"bundle": map[string]any{
-			"data": []any{},
-		},
+		"content":            items,
+		"collection":         []any{},
+		"bundle":             []any{},
 	})
 }
 
@@ -741,11 +737,13 @@ func (s *Service) formatContent(m store.Mod, viewerID string) map[string]any {
 	downloads := []any{
 		map[string]any{
 			"hardware_platform": "NINTENDOSWITCH",
-			"published":         releaseObj,
+			"published":         []any{releaseObj},
+			"unpublished":       []any{},
 		},
 		map[string]any{
 			"hardware_platform": "WINDOWS",
-			"published":         releaseObj,
+			"published":         []any{releaseObj},
+			"unpublished":       []any{},
 		},
 	}
 
