@@ -11,7 +11,9 @@
 <meta property="og:site_name" content="OpenDoom">
 <meta property="og:title" content="{{.Title}}">
 <meta property="og:description" content="{{.Desc}}">
-<link rel="icon" href="/static/opendoom.svg?v={{.Asset}}" type="image/svg+xml">
+<link rel="icon" href="/static/opendoom.webp?v={{.Asset}}" type="image/webp">
+<link rel="icon" href="/static/favicon-32.png?v={{.Asset}}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{.Asset}}">
 <link rel="stylesheet" href="/static/site.css?v={{.Asset}}">
 <script src="/static/pillselect.js?v={{.Asset}}" defer></script>
 </head>
@@ -21,7 +23,7 @@
 <header class="top">
   <div class="wrap">
     <div class="brand-lockup">
-      <a href="/" class="brand"><img src="/static/opendoom.svg?v={{.Asset}}" alt="" width="36" height="36">OpenDoom</a>
+      <a href="/" class="brand"><img src="/static/opendoom.webp?v={{.Asset}}" alt="" width="36" height="36">OpenDoom</a>
       <a href="{{$op}}/" class="brand-parent" title="Back to OpenPak">OpenPak</a>
     </div>
     <nav aria-label="Main" class="navlinks">
@@ -50,7 +52,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <div>
-      <a href="/" class="brand"><img src="/static/opendoom.svg?v={{.Asset}}" alt="" width="28" height="28">OpenDoom</a>
+      <a href="/" class="brand"><img src="/static/opendoom.webp?v={{.Asset}}" alt="" width="28" height="28">OpenDoom</a>
       <p class="muted">An open network for the consoles you already own. OpenDoom is OpenPak's community mod hub for DOOM + DOOM II.</p>
       <p class="muted">Unofficial fan service, not affiliated with or endorsed by id Software, Bethesda, or ZeniMax.</p>
     </div>

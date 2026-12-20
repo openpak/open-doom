@@ -181,7 +181,7 @@ func (s *Server) base(r *http.Request, title, nav string) baseData {
 		Desc:         "Browse, subscribe to, and share community WAD mods for DOOM + DOOM II on OpenPak.",
 		Nav:          nav,
 		Path:         r.URL.Path,
-		Asset:        "4",
+		Asset:        "5",
 		User:         u,
 		IsModerator:  isMod,
 		SSOEnabled:   s.cfg.Auth != nil,
