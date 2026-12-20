@@ -27,7 +27,7 @@ import (
 	"github.com/openpak/open-doom/internal/wad"
 )
 
-//go:embed static/* templates/*
+//go:embed static templates/*.html
 var assets embed.FS
 
 // Store is the database interface required by the web portal.
@@ -89,6 +89,8 @@ func New(cfg Config) (*Server, error) {
 	funcs := template.FuncMap{
 		"catLabel": store.CategoryLabel,
 		"fmtBytes": formatBytes,
+		"num":      formatNum,
+		"initial":  firstInitial,
 		"fmtDate": func(t time.Time) string {
 			if t.IsZero() {
 				return ""
@@ -150,7 +152,10 @@ func (s *Server) Handler() http.Handler {
 
 type baseData struct {
 	Title        string
+	Desc         string
 	Nav          string
+	Path         string
+	Asset        string
 	User         *auth.User
 	IsModerator  bool
 	SSOEnabled   bool
@@ -170,7 +175,10 @@ func (s *Server) base(r *http.Request, title, nav string) baseData {
 	}
 	return baseData{
 		Title:        title,
+		Desc:         "Browse, subscribe to, and share community WAD mods for DOOM + DOOM II on OpenPak.",
 		Nav:          nav,
+		Path:         r.URL.Path,
+		Asset:        "2",
 		User:         u,
 		IsModerator:  isMod,
 		SSOEnabled:   s.cfg.Auth != nil,
@@ -260,14 +268,16 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	})
 	s.render(w, "home", http.StatusOK, struct {
 		baseData
-		Stats    store.SiteStats
-		Featured []store.Mod
-		Recent   []store.Mod
+		Stats      store.SiteStats
+		Featured   []store.Mod
+		Recent     []store.Mod
+		Categories []string
 	}{
-		baseData: s.base(r, "OpenDoom — Community Mods for DOOM + DOOM II", "home"),
-		Stats:    stats,
-		Featured: featured,
-		Recent:   recent,
+		baseData:   s.base(r, "OpenDoom · Community Mods for DOOM + DOOM II", "home"),
+		Stats:      stats,
+		Featured:   featured,
+		Recent:     recent,
+		Categories: store.ValidCategories,
 	})
 }
 
@@ -408,31 +418,10 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	// Dynamic fallback cover banner SVG
-	title := "OpenDoom Mod"
-	cat := "Community WAD"
-	if err == nil && m.Name != "" {
-		title = m.Name
-		cat = store.CategoryLabel(m.Category)
-	}
+	// Dynamic publication-grade fallback cover banner SVG
 	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
-	_, _ = fmt.Fprintf(w, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%%" stop-color="#3b0d14"/>
-      <stop offset="55%%" stop-color="#190c10"/>
-      <stop offset="100%%" stop-color="#0d0809"/>
-    </linearGradient>
-  </defs>
-  <rect width="800" height="450" fill="url(#g)"/>
-  <circle cx="670" cy="90" r="170" fill="#e11d48" fill-opacity="0.18"/>
-  <circle cx="140" cy="390" r="190" fill="#f97316" fill-opacity="0.14"/>
-  <rect x="44" y="44" width="160" height="32" rx="8" fill="#e11d48" fill-opacity="0.25"/>
-  <text x="124" y="65" text-anchor="middle" fill="#fda4af" font-family="system-ui,sans-serif" font-size="14" font-weight="700">%s</text>
-  <text x="48" y="245" fill="#ffffff" font-family="system-ui,sans-serif" font-size="44" font-weight="800">%s</text>
-  <text x="48" y="295" fill="#b8a3a7" font-family="system-ui,sans-serif" font-size="20" font-weight="600">OpenDoom Community Catalog</text>
-</svg>`, template.HTMLEscapeString(cat), template.HTMLEscapeString(truncate(title, 28)))
+	_, _ = io.WriteString(w, renderFallbackCover(m, err == nil && m.Name != ""))
 }
 
 func (s *Server) handleSubscribe(w http.ResponseWriter, r *http.Request) {
@@ -806,6 +795,211 @@ func formatBytes(n int64) string {
 	default:
 		return fmt.Sprintf("%d B", n)
 	}
+}
+
+func formatNum(n int64) string {
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	s := strconv.FormatInt(n, 10)
+	if len(s) <= 3 {
+		if neg {
+			return "-" + s
+		}
+		return s
+	}
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	rem := len(s) % 3
+	if rem > 0 {
+		b.WriteString(s[:rem])
+		if len(s) > rem {
+			b.WriteByte(',')
+		}
+	}
+	for i := rem; i < len(s); i += 3 {
+		if i > rem {
+			b.WriteByte(',')
+		}
+		b.WriteString(s[i : i+3])
+	}
+	return b.String()
+}
+
+func firstInitial(s string) string {
+	for _, r := range strings.TrimSpace(s) {
+		return strings.ToUpper(string(r))
+	}
+	return "?"
+}
+
+func wrapLines(s string, maxChars, maxLines int) []string {
+	words := strings.Fields(strings.TrimSpace(s))
+	if len(words) == 0 {
+		return []string{"OpenDoom Mod"}
+	}
+	var lines []string
+	cur := ""
+	for _, w := range words {
+		if cur == "" {
+			cur = w
+			continue
+		}
+		if len([]rune(cur))+1+len([]rune(w)) <= maxChars {
+			cur += " " + w
+			continue
+		}
+		lines = append(lines, cur)
+		cur = w
+		if len(lines) == maxLines-1 {
+			break
+		}
+	}
+	if cur != "" && len(lines) < maxLines {
+		lines = append(lines, cur)
+	}
+	// If words remain beyond maxLines, truncate the final line nicely.
+	joined := strings.Join(lines, " ")
+	if len([]rune(joined)) < len([]rune(strings.Join(words, " "))) {
+		last := len(lines) - 1
+		lines[last] = truncate(lines[last], maxChars)
+	}
+	for i := range lines {
+		lines[i] = truncate(lines[i], maxChars)
+	}
+	return lines
+}
+
+func renderFallbackCover(m store.Mod, hasMod bool) string {
+	title := "OpenDoom Mod"
+	cat := "Community Mod"
+	catSlug := ""
+	metaParts := []string{}
+
+	if hasMod {
+		title = m.Name
+		catSlug = m.Category
+		cat = store.CategoryLabel(m.Category)
+		if m.AuthorName != "" {
+			metaParts = append(metaParts, "by "+truncate(m.AuthorName, 26))
+		}
+		if len(m.Maps) > 0 {
+			lbl := "Maps"
+			if len(m.Maps) == 1 {
+				lbl = "Map"
+			}
+			metaParts = append(metaParts, fmt.Sprintf("%d %s", len(m.Maps), lbl))
+		}
+		if m.WadSize > 0 {
+			metaParts = append(metaParts, formatBytes(m.WadSize))
+		}
+	}
+	meta := "OpenDoom Community Catalog"
+	if len(metaParts) > 0 {
+		meta = strings.Join(metaParts, " · ")
+	}
+
+	accentA, accentB, pillBg, pillText := "#c4272d", "#e85d26", "#45151a", "#fda4af"
+	switch catSlug {
+	case "coop":
+		accentA, accentB, pillBg, pillText = "#2f9e66", "#53d3c4", "#12382a", "#86efac"
+	case "deathmatch":
+		accentA, accentB, pillBg, pillText = "#ea580c", "#f59e0b", "#45210b", "#fdba74"
+	case "megawad":
+		accentA, accentB, pillBg, pillText = "#7c3aed", "#c4272d", "#2c1a4d", "#ddd6fe"
+	case "gameplay":
+		accentA, accentB, pillBg, pillText = "#007d79", "#53d3c4", "#103635", "#92ebdc"
+	case "visual":
+		accentA, accentB, pillBg, pillText = "#2563eb", "#38bdf8", "#162a52", "#bfdbfe"
+	}
+
+	lines := wrapLines(title, 20, 2)
+	titleSVG := ""
+	if len(lines) == 1 {
+		titleSVG = fmt.Sprintf(`<text x="52" y="236" fill="#f8fafc" font-family="ui-rounded,system-ui,-apple-system,sans-serif" font-size="46" font-weight="800" letter-spacing="-0.03em">%s</text>`,
+			template.HTMLEscapeString(lines[0]))
+	} else {
+		titleSVG = fmt.Sprintf(`<text x="52" y="206" fill="#f8fafc" font-family="ui-rounded,system-ui,-apple-system,sans-serif" font-size="42" font-weight="800" letter-spacing="-0.03em">%s</text>
+  <text x="52" y="256" fill="#f8fafc" font-family="ui-rounded,system-ui,-apple-system,sans-serif" font-size="42" font-weight="800" letter-spacing="-0.03em">%s</text>`,
+			template.HTMLEscapeString(lines[0]), template.HTMLEscapeString(lines[1]))
+	}
+
+	catWidth := len([]rune(cat))*9 + 34
+	if catWidth < 110 {
+		catWidth = 110
+	}
+	if catWidth > 240 {
+		catWidth = 240
+	}
+
+	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%%" stop-color="#142938"/>
+      <stop offset="55%%" stop-color="#0f202d"/>
+      <stop offset="100%%" stop-color="#091520"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="82%%" cy="30%%" r="46%%">
+      <stop offset="0%%" stop-color="%s" stop-opacity="0.42"/>
+      <stop offset="100%%" stop-color="%s" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="14%%" cy="88%%" r="44%%">
+      <stop offset="0%%" stop-color="%s" stop-opacity="0.24"/>
+      <stop offset="100%%" stop-color="%s" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bar" x1="52" y1="0" x2="260" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%%" stop-color="%s"/>
+      <stop offset="100%%" stop-color="%s"/>
+    </linearGradient>
+    <linearGradient id="emblem" x1="600" y1="130" x2="720" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%%" stop-color="%s"/>
+      <stop offset="100%%" stop-color="%s"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#glowA)"/>
+  <rect width="800" height="450" fill="url(#glowB)"/>
+  <!-- Subtle tactical grid -->
+  <g stroke="#cbd5e1" stroke-opacity="0.06" stroke-width="1">
+    <path d="M0 90H800M0 180H800M0 270H800M0 360H800M160 0V450M320 0V450M480 0V450M640 0V450"/>
+  </g>
+  <!-- Right decorative emblem & rings -->
+  <circle cx="654" cy="212" r="142" stroke="%s" stroke-opacity="0.18" stroke-width="1.5"/>
+  <circle cx="654" cy="212" r="102" stroke="%s" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="6 8"/>
+  <g transform="translate(598 156)" opacity="0.92">
+    <path fill="url(#emblem)" fill-opacity="0.26" stroke="%s" stroke-opacity="0.45" stroke-width="2" d="M56 4C96 4 108 16 108 56S96 108 56 108 4 96 4 56 16 4 56 4Z"/>
+    <path fill="#f8fafc" fill-opacity="0.9" d="M56 22L79 32L84 57L74 81L56 89L38 81L28 57L33 32Z"/>
+    <path fill="#0b1c29" d="M35 47L56 41L77 47L74 61L56 66L38 61Z"/>
+    <path fill="%s" d="M39 50L53 47V59L42 58Z"/>
+    <path fill="%s" d="M73 50L59 47V59L70 58Z"/>
+    <path stroke="#0b1c29" stroke-width="4" stroke-linecap="round" d="M45 74L56 77L67 74"/>
+  </g>
+  <!-- Category pill -->
+  <rect x="52" y="74" width="%d" height="34" rx="17" fill="%s" stroke="%s" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="%d" y="96" text-anchor="middle" fill="%s" font-family="ui-rounded,system-ui,-apple-system,sans-serif" font-size="14" font-weight="800" letter-spacing="0.02em">%s</text>
+  <!-- Title -->
+  %s
+  <!-- Metadata subtitle -->
+  <text x="52" y="302" fill="#cbd5e1" font-family="system-ui,-apple-system,sans-serif" font-size="20" font-weight="600">%s</text>
+  <!-- Bottom accent bar & OpenDoom mark -->
+  <rect x="52" y="340" width="140" height="4" rx="2" fill="url(#bar)"/>
+  <text x="52" y="382" fill="#8b9bb2" font-family="ui-rounded,system-ui,-apple-system,sans-serif" font-size="13" font-weight="800" letter-spacing="0.14em">OPENDOOM · OPENPAK</text>
+</svg>`,
+		accentA, accentA,
+		accentB, accentB,
+		accentA, accentB,
+		accentB, accentA,
+		accentB, accentA,
+		accentB,
+		accentB, accentB,
+		catWidth, pillBg, pillText,
+		52+catWidth/2, pillText, template.HTMLEscapeString(cat),
+		titleSVG,
+		template.HTMLEscapeString(truncate(meta, 48)),
+	)
 }
 
 func truncate(s string, max int) string {

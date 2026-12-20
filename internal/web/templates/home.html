@@ -1,50 +1,74 @@
 {{define "content"}}
-<section class="hero">
-  <h1>Community WAD Mods for DOOM + DOOM II</h1>
-  <p>Discover, subscribe, and share classic campaigns, co-op megawads, and deathmatch arenas. Mods you subscribe to here sync straight into the in-game Mods menu when you play on OpenPak.</p>
+<section class="relay-intro">
+  <span class="hero-eyebrow">DOOM + DOOM II · OpenPak</span>
+  <h1>OpenDoom</h1>
+  <p>Discover, subscribe to, and share classic campaigns, co-op megawads, and deathmatch arenas. Mods you subscribe to here sync straight into your in-game Mods menu on OpenPak.</p>
   <div class="hero-actions">
-    <a class="btn btn-primary" href="/mods">Browse All Mods</a>
+    <a class="btn primary" href="/mods">Browse All Mods</a>
     <a class="btn" href="/upload">Upload a WAD</a>
-    <a class="btn" href="{{.OpenVerseURL}}" target="_blank" rel="noopener">Join the OpenVerse Community</a>
-  </div>
-  <div class="stats-row">
-    <div class="stat-box"><div class="stat-val">{{.Stats.Mods}}</div><div class="stat-lbl">Community Mods</div></div>
-    <div class="stat-box"><div class="stat-val">{{.Stats.Downloads}}</div><div class="stat-lbl">Downloads</div></div>
-    <div class="stat-box"><div class="stat-val">{{.Stats.Subscribers}}</div><div class="stat-lbl">Subscriptions</div></div>
-    <div class="stat-box"><div class="stat-val">{{.Stats.Creators}}</div><div class="stat-lbl">Creators</div></div>
+    <a class="btn ghost" href="{{.OpenVerseURL}}" rel="noopener">OpenVerse Community →</a>
   </div>
 </section>
 
+<div class="kpi-strip" aria-label="Catalog statistics">
+  <div class="kpi-card"><span class="kpi-val">{{num .Stats.Mods}}</span><span class="kpi-lbl">Community Mods</span></div>
+  <div class="kpi-card"><span class="kpi-val">{{num .Stats.Downloads}}</span><span class="kpi-lbl">Downloads</span></div>
+  <div class="kpi-card"><span class="kpi-val">{{num .Stats.Subscribers}}</span><span class="kpi-lbl">Subscriptions</span></div>
+  <div class="kpi-card"><span class="kpi-val">{{num .Stats.Creators}}</span><span class="kpi-lbl">Creators</span></div>
+</div>
+
+<nav class="tabs" aria-label="Category" data-pillselect>
+  <a href="/mods" aria-current="page">All Mods</a>
+  {{range .Categories}}<a href="/mods?category={{.}}">{{catLabel .}}</a>{{end}}
+</nav>
+
 {{if .Featured}}
-<section class="block">
-  <div class="block-head">
+<section class="shelf">
+  <div class="section-head">
     <h2>Featured Mods</h2>
-    <a href="/mods?sort=popular">View all →</a>
+    <a href="/mods?sort=popular">See all →</a>
   </div>
-  <div class="grid">
+  <ul class="grid">
     {{range .Featured}}{{template "mod_card" .}}{{end}}
-  </div>
+  </ul>
 </section>
 {{end}}
 
-<section class="block">
-  <div class="block-head">
+<section class="shelf">
+  <div class="section-head">
     <h2>Recently Added</h2>
     <a href="/mods?sort=newest">Browse newest →</a>
   </div>
   {{if .Recent}}
-  <div class="grid">
+  <ul class="grid">
     {{range .Recent}}{{template "mod_card" .}}{{end}}
-  </div>
+  </ul>
   {{else}}
-  <div class="panel">No mods have been published yet. <a href="/upload">Be the first to upload a WAD!</a></div>
+  <div class="empty-card">
+    <div>
+      <strong>No community mods yet</strong>
+      <p>Be the first creator to publish a custom campaign, co-op pack, or arena. <a href="/upload">Upload a WAD</a>.</p>
+    </div>
+  </div>
   {{end}}
 </section>
 
-<section class="block">
-  <div class="panel">
-    <h2 style="margin-top:0">How to Play Community Mods</h2>
-    <p style="color:var(--muted);margin-bottom:0">Open <strong>DOOM + DOOM II</strong> while connected to OpenPak and choose <strong>Mods</strong> from the main menu. Browse featured WADs directly in-game or sign in here to subscribe from your browser — your subscribed mods appear automatically in your in-game library ready to download and play solo or online.</p>
-  </div>
+<section class="card guide-card" aria-labelledby="howto-heading">
+  <h2 id="howto-heading">How to Play Community Mods</h2>
+  <p>Play custom WADs solo or with friends online without leaving the game.</p>
+  <ol class="howto">
+    <li>
+      <h3>Launch DOOM + DOOM II</h3>
+      <p>Connect your console to OpenPak, start DOOM + DOOM II, and open <strong>Mods</strong> from the main menu.</p>
+    </li>
+    <li>
+      <h3>Subscribe anywhere</h3>
+      <p>Browse featured WADs right in-game, or sign in here on OpenDoom to subscribe from your browser.</p>
+    </li>
+    <li>
+      <h3>Download &amp; play</h3>
+      <p>Your subscribed mods sync straight into your in-game library—ready to download and play solo or online.</p>
+    </li>
+  </ol>
 </section>
 {{end}}

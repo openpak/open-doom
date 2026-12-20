@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" fill="none">
+  <defs>
+    <radialGradient id="glow" cx="54%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e85d26" stop-opacity=".28"/>
+      <stop offset="55%" stop-color="#c4272d" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#c4272d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badge" x1="162" y1="68" x2="278" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e85d26"/>
+      <stop offset="55%" stop-color="#c4272d"/>
+      <stop offset="100%" stop-color="#8b1720"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="196" y1="114" x2="244" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="horizon" x1="88" y1="220" x2="352" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e85d26" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#e85d26" stop-opacity=".42"/>
+      <stop offset="100%" stop-color="#53d3c4" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="220" cy="136" r="142" fill="url(#glow)"/>
+  <circle cx="220" cy="136" r="94" stroke="#c4272d" stroke-opacity=".2" stroke-width="1.5" stroke-dasharray="6 8"/>
+  <circle cx="220" cy="136" r="124" stroke="#53d3c4" stroke-opacity=".18" stroke-width="1.5"/>
+
+  <!-- Subtle tactical crosshair ticks -->
+  <path stroke="#c4272d" stroke-opacity=".28" stroke-width="1.5" stroke-linecap="round" d="M220 26V40M220 232V246M108 136H122M318 136H332"/>
+
+  <!-- Floating ember & teal sparks -->
+  <path d="M112 72l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" fill="#fb923c" fill-opacity=".85"/>
+  <path d="M330 82l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5 2.5-5.5Z" fill="#53d3c4" fill-opacity=".85"/>
+  <circle cx="308" cy="52" r="3" fill="#fca5a5" fill-opacity=".8"/>
+  <circle cx="128" cy="180" r="2.5" fill="#53d3c4" fill-opacity=".65"/>
+  <circle cx="342" cy="166" r="2.5" fill="#fb923c" fill-opacity=".6"/>
+
+  <!-- Geometric WAD cartridge chips flanking the centerpiece -->
+  <g opacity=".72">
+    <rect x="82" y="122" width="44" height="32" rx="8" fill="#142938" fill-opacity=".14" stroke="#c4272d" stroke-opacity=".32" stroke-width="1.5"/>
+    <rect x="90" y="131" width="18" height="4" rx="2" fill="#c4272d" fill-opacity=".55"/>
+    <rect x="90" y="139" width="26" height="4" rx="2" fill="#53d3c4" fill-opacity=".55"/>
+  </g>
+  <g opacity=".72">
+    <rect x="314" y="116" width="44" height="32" rx="8" fill="#142938" fill-opacity=".14" stroke="#53d3c4" stroke-opacity=".35" stroke-width="1.5"/>
+    <rect x="322" y="125" width="22" height="4" rx="2" fill="#53d3c4" fill-opacity=".6"/>
+    <rect x="322" y="133" width="14" height="4" rx="2" fill="#fb923c" fill-opacity=".6"/>
+  </g>
+
+  <!-- Ground pedestal glow -->
+  <ellipse cx="220" cy="206" rx="104" ry="18" fill="#c4272d" fill-opacity=".16"/>
+  <rect x="88" y="218" width="264" height="2" rx="1" fill="url(#horizon)"/>
+
+  <!-- Centerpiece OpenDoom squircle badge -->
+  <g transform="translate(154 66)">
+    <rect x="6" y="10" width="120" height="120" rx="34" fill="#0b1c29" fill-opacity=".22"/>
+    <path fill="url(#badge)" d="M66 6C112 6 126 20 126 66S112 126 66 126 6 112 6 66 20 6 66 6Z"/>
+    <path fill="#ffffff" fill-opacity=".16" d="M66 6C112 6 126 20 126 66H6C6 20 20 6 66 6Z"/>
+    <path fill="#ffffff" d="M66 25L94 37L100 67L88 95L66 104L44 95L32 67L38 37Z"/>
+    <path fill="#142938" d="M41 55L66 48L91 55L87 72L66 77L45 72Z"/>
+    <path fill="url(#visor)" d="M46 59L63 55V70L49 68Z"/>
+    <path fill="url(#visor)" d="M86 59L69 55V70L83 68Z"/>
+    <path stroke="#142938" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M53 87L66 91L79 87"/>
+    <path stroke="#142938" stroke-width="3.5" stroke-linecap="round" d="M58 80H74"/>
+  </g>
+</svg>

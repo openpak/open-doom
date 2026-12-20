@@ -1,66 +1,109 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}}</title>
-  <link rel="icon" href="/static/opendoom.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/site.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1c29" media="(prefers-color-scheme: dark)">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.Desc}}">
+<meta property="og:site_name" content="OpenDoom">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Desc}}">
+<link rel="icon" href="/static/opendoom.svg?v={{.Asset}}" type="image/svg+xml">
+<link rel="stylesheet" href="/static/site.css?v={{.Asset}}">
+<script src="/static/pillselect.js?v={{.Asset}}" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="/">
-        <img src="/static/opendoom.svg" alt="OpenDoom">
-        <span>OpenDoom <span class="brand-sub">Community Mod Hub</span></span>
-      </a>
-      <nav class="main-nav">
-        <a href="/" {{if eq .Nav "home"}}class="active"{{end}}>Home</a>
-        <a href="/mods" {{if eq .Nav "browse"}}class="active"{{end}}>Browse Mods</a>
-        <a href="/upload" {{if eq .Nav "upload"}}class="active"{{end}}>Upload WAD</a>
-        {{if .User}}<a href="/library" {{if eq .Nav "library"}}class="active"{{end}}>My Library</a>{{end}}
-        {{if .IsModerator}}<a href="/admin/reports" {{if eq .Nav "reports"}}class="active"{{end}}>Reports</a>{{end}}
-        <a href="{{.OpenVerseURL}}" target="_blank" rel="noopener">OpenVerse</a>
-      </nav>
-      <div class="user-bar">
-        {{if .User}}
-          <a class="chip" href="/library"><span class="avatar">{{.User.Initial}}</span>{{.User.Name}}</a>
-          <a class="btn btn-sm" href="/auth/logout">Sign out</a>
-        {{else if .SSOEnabled}}
-          <a class="btn btn-primary btn-sm" href="/auth/login">Sign in with OpenPak</a>
-        {{end}}
-      </div>
+{{$op := or .WebsiteURL "https://openpak.org"}}
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand-lockup">
+      <a href="/" class="brand"><img src="/static/opendoom.svg?v={{.Asset}}" alt="" width="36" height="36">OpenDoom</a>
+      <a href="{{$op}}/" class="brand-parent" title="Back to OpenPak">OpenPak</a>
     </div>
-  </header>
-
-  <main class="wrap">
-    {{if .Flash}}<div class="alert alert-ok" style="margin-top:20px">{{.Flash}}</div>{{end}}
-    {{if .ErrorMsg}}<div class="alert alert-err" style="margin-top:20px">{{.ErrorMsg}}</div>{{end}}
-    {{template "content" .}}
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <div>OpenDoom — Community mod portal for DOOM + DOOM II on <a href="{{.WebsiteURL}}">OpenPak</a>.</div>
-      <div><a href="{{.WebsiteURL}}/titles">All Games</a> · <a href="{{.OpenVerseURL}}">DOOM Community</a> · <a href="/mods">Browse WADs</a></div>
+    <nav aria-label="Main" class="navlinks">
+      <a href="/" {{if eq .Nav "home"}}aria-current="page"{{end}}>Home</a>
+      <a href="/mods" {{if eq .Nav "browse"}}aria-current="page"{{end}}>Browse</a>
+      <a href="/upload" {{if eq .Nav "upload"}}aria-current="page"{{end}}>Upload</a>
+      {{if .User}}<a href="/library" {{if eq .Nav "library"}}aria-current="page"{{end}}>Library</a>{{end}}
+      {{if .IsModerator}}<a href="/admin/reports" {{if eq .Nav "reports"}}aria-current="page"{{end}}>Reports</a>{{end}}
+    </nav>
+    {{if ne .Nav "browse"}}<form class="search" action="/mods" method="get" role="search">
+      <label class="sr" for="hq">Search OpenDoom</label>
+      <input id="hq" class="field" type="search" name="q" placeholder="Search mods or creators" maxlength="100">
+    </form>{{end}}
+    {{if .SSOEnabled}}<div class="who">
+      {{if .User}}<a class="btn ghost" href="/auth/logout">Sign out</a>
+      <a class="avatar-btn" href="{{$op}}/account" aria-label="Your account" title="{{.User.Name}}">{{.User.Initial}}</a>
+      {{else}}<a class="btn ghost" href="/auth/login?next={{.Path}}">Sign in</a>{{end}}
+    </div>{{end}}
+  </div>
+</header>
+<main id="main" class="wrap">
+  {{if .Flash}}<div class="notice ok" role="status">{{.Flash}}</div>{{end}}
+  {{if .ErrorMsg}}<div class="notice bad" role="alert">{{.ErrorMsg}}</div>{{end}}
+{{template "content" .}}
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <div>
+      <a href="/" class="brand"><img src="/static/opendoom.svg?v={{.Asset}}" alt="" width="28" height="28">OpenDoom</a>
+      <p class="muted">An open network for the consoles you already own. OpenDoom is OpenPak's community mod hub for DOOM + DOOM II.</p>
+      <p class="muted">Unofficial fan service, not affiliated with or endorsed by id Software, Bethesda, or ZeniMax.</p>
     </div>
-  </footer>
+    <nav aria-labelledby="foot-net"><h2 id="foot-net">OpenPak</h2><ul>
+      <li><a href="{{$op}}/">Home</a></li>
+      <li><a href="{{$op}}/titles">Titles</a></li>
+      <li><a href="{{$op}}/sites">Open sites</a></li>
+      <li><a href="{{$op}}/status">Status</a></li>
+    </ul></nav>
+    <nav aria-labelledby="foot-mods"><h2 id="foot-mods">Mods</h2><ul>
+      <li><a href="/mods">All mods</a></li>
+      <li><a href="/mods?category=singleplayer">Single Player</a></li>
+      <li><a href="/mods?category=coop">Co-op</a></li>
+      <li><a href="/mods?category=deathmatch">Deathmatch</a></li>
+      <li><a href="/mods?category=megawad">Megawads</a></li>
+      <li><a href="/upload">Upload a WAD</a></li>
+    </ul></nav>
+    <nav aria-labelledby="foot-proj"><h2 id="foot-proj">Community &amp; Source</h2><ul>
+      <li><a href="{{.OpenVerseURL}}" rel="noopener">OpenVerse DOOM</a></li>
+      <li><a href="https://github.com/openpak/open-doom" rel="noopener">Source</a></li>
+      <li><a href="{{$op}}/help">Help</a></li>
+    </ul></nav>
+    <nav aria-labelledby="foot-legal"><h2 id="foot-legal">Legal</h2><ul>
+      <li><a href="{{$op}}/terms">Terms</a></li>
+      <li><a href="{{$op}}/privacy">Privacy</a></li>
+      <li><a href="{{$op}}/legal">Trademarks and takedowns</a></li>
+    </ul></nav>
+    <div class="foot-bottom"><span><a href="{{$op}}/">Part of the OpenPak network</a> · © OpenPak · AGPL-3.0 · DOOM is a registered trademark of id Software LLC.</span></div>
+  </div>
+</footer>
 </body>
 </html>
-{{define "mod_card"}}
-<article class="card">
-  <a class="card-cover" href="/mods/{{.ID}}">
-    <img src="/media/{{.ID}}" alt="{{.Name}}" loading="lazy">
-    <span class="badge badge-cat badge-corner">{{catLabel .Category}}</span>
-    {{if .ViewerSubscribed}}<span class="badge badge-sub badge-corner-r">Subscribed</span>{{end}}
-  </a>
-  <div class="card-body">
-    <h3 class="card-title"><a href="/mods/{{.ID}}">{{.Name}}</a></h3>
-    <p class="card-summary">{{if .Summary}}{{.Summary}}{{else}}{{.Description}}{{end}}</p>
-    <div class="card-meta">
-      <span>by <a href="/creators/{{.AuthorName}}">{{.AuthorName}}</a></span>
-      <span>{{fmtBytes .WadSize}} · {{.Downloads}} ↓</span>
+
+{{define "mod_card"}}<li class="tile-wrap"><article class="tile">
+  <a class="tile-link" href="/mods/{{.ID}}">
+    <div class="tile-media">
+      <img src="/media/{{.ID}}" alt="{{.Name}}" loading="lazy">
+      {{if or .ViewerSubscribed .AuthorOfficial}}<div class="tile-corner">
+        {{if .ViewerSubscribed}}<span class="badge ok">Subscribed</span>{{end}}
+        {{if .AuthorOfficial}}<span class="badge soft">Curated</span>{{end}}
+      </div>{{end}}
     </div>
+    <div class="tile-body">
+      <div class="tile-top">
+        <span class="badge cat-{{.Category}}">{{catLabel .Category}}</span>
+        {{if .WadType}}<span class="badge">{{.WadType}}</span>{{end}}
+      </div>
+      <span class="tile-name" translate="no" dir="auto">{{.Name}}</span>
+      {{if or .Summary .Description}}<p class="tile-desc">{{if .Summary}}{{.Summary}}{{else}}{{.Description}}{{end}}</p>{{end}}
+    </div>
+  </a>
+  <div class="tile-foot">
+    <span class="tile-author">by <a href="/creators/{{.AuthorName}}" translate="no" dir="auto">{{.AuthorName}}</a></span>
+    <span class="tile-metrics">{{fmtBytes .WadSize}} · {{num .Downloads}} ↓</span>
   </div>
-</article>
-{{end}}
+</article></li>{{end}}

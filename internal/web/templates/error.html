@@ -1,7 +1,10 @@
 {{define "content"}}
-<div class="panel form-panel" style="text-align:center">
-  <h1 style="font-size:3rem;margin:0;color:var(--accent)">{{.Status}}</h1>
-  <p style="font-size:1.1rem;color:var(--muted)">{{.Message}}</p>
-  <a class="btn btn-primary" href="/">Back to OpenDoom</a>
+<div class="relay-intro">
+  <h1>{{.Status}}</h1>
+  <p>{{.Message}}</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="/">Back to OpenDoom</a>
+    <a class="btn" href="/mods">Browse Mods</a>
+  </div>
 </div>
 {{end}}

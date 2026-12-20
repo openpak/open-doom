@@ -1,30 +1,49 @@
 {{define "content"}}
-<section class="block">
-  <div class="block-head">
-    <h2>Subscribed Mods ({{len .Subscribed}})</h2>
+<div class="relay-intro compact">
+  <h1>My Library</h1>
+  <p>Mods you've subscribed to or published on OpenDoom. Signed in as {{.User.Name}}.</p>
+  <div class="hero-actions">
+    <a class="btn primary sm" href="/upload">+ Upload WAD</a>
+    <a class="btn sm" href="/mods">Browse All Mods</a>
+  </div>
+</div>
+
+<section class="shelf">
+  <div class="section-head">
+    <h2>Subscribed Mods <span class="count">{{len .Subscribed}}</span></h2>
     <a href="/mods">Find more mods →</a>
   </div>
-  <p style="color:var(--muted);margin-top:-8px">Mods listed here sync automatically with your in-game Mods library in DOOM + DOOM II.</p>
+  <p class="hint">Mods listed here sync automatically with your in-game Mods library in DOOM + DOOM II.</p>
   {{if .Subscribed}}
-  <div class="grid">
+  <ul class="grid">
     {{range .Subscribed}}{{template "mod_card" .}}{{end}}
-  </div>
+  </ul>
   {{else}}
-  <div class="panel">You haven't subscribed to any mods yet. <a href="/mods">Browse the catalog</a> to add some!</div>
+  <div class="empty-card">
+    <div>
+      <strong>No subscribed mods yet</strong>
+      <p><a href="/mods">Browse the catalog</a> and subscribe to any WAD to sync it straight into your game.</p>
+    </div>
+  </div>
   {{end}}
 </section>
 
-<section class="block">
-  <div class="block-head">
-    <h2>My Uploaded Mods ({{len .Authored}})</h2>
-    <a class="btn btn-primary btn-sm" href="/upload">+ Upload WAD</a>
+<section class="shelf">
+  <div class="section-head">
+    <h2>My Uploaded Mods <span class="count">{{len .Authored}}</span></h2>
+    <a href="/upload">Upload another WAD →</a>
   </div>
   {{if .Authored}}
-  <div class="grid">
+  <ul class="grid">
     {{range .Authored}}{{template "mod_card" .}}{{end}}
-  </div>
+  </ul>
   {{else}}
-  <div class="panel">You haven't uploaded any mods yet. <a href="/upload">Share your first WAD</a>!</div>
+  <div class="empty-card">
+    <div>
+      <strong>You haven't uploaded any mods yet</strong>
+      <p>Have a custom map or megawad to share? <a href="/upload">Upload your first WAD</a>.</p>
+    </div>
+  </div>
   {{end}}
 </section>
 {{end}}

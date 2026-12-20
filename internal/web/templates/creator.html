@@ -1,15 +1,26 @@
 {{define "content"}}
-<section class="block">
-  <div class="block-head">
-    <h2>Mods by {{.CreatorName}} ({{.Total}})</h2>
-    <a href="/mods">← All Mods</a>
+<p class="crumbs"><a href="/mods">← All Mods</a></p>
+
+<div class="relay-intro compact">
+  <div class="creator-head">
+    <span class="creator-avatar" aria-hidden="true">{{initial .CreatorName}}</span>
+    <div>
+      <h1 translate="no" dir="auto">{{.CreatorName}}</h1>
+      <p>{{.Total}} published mod(s) on OpenDoom</p>
+    </div>
   </div>
-  {{if .Mods}}
-  <div class="grid">
-    {{range .Mods}}{{template "mod_card" .}}{{end}}
+</div>
+
+{{if .Mods}}
+<ul class="grid">
+  {{range .Mods}}{{template "mod_card" .}}{{end}}
+</ul>
+{{else}}
+<div class="empty-card">
+  <div>
+    <strong>No published mods yet</strong>
+    <p>This creator hasn't published any mods on OpenDoom yet.</p>
   </div>
-  {{else}}
-  <div class="panel">No published mods found for this creator.</div>
-  {{end}}
-</section>
+</div>
+{{end}}
 {{end}}

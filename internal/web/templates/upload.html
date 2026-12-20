@@ -1,52 +1,57 @@
 {{define "content"}}
-<div class="panel form-panel">
-  <h1 style="margin-top:0">Upload a Community WAD Mod</h1>
-  <p style="color:var(--muted)">Share your custom maps, megawads, or deathmatch packs with everyone playing DOOM + DOOM II on OpenPak. Only upload original community WADs or freely distributable open-license WADs — commercial retail game WADs are automatically rejected.</p>
+<div class="relay-intro compact">
+  <h1>Upload a Community WAD</h1>
+  <p>Share your custom maps, megawads, or deathmatch packs with everyone playing DOOM + DOOM II on OpenPak. Only upload original community WADs or freely distributable open-license WADs—commercial retail WADs are automatically rejected.</p>
+</div>
 
-  <form method="post" action="/upload" enctype="multipart/form-data">
+<section class="card form-card">
+  <form method="post" action="/upload" enctype="multipart/form-data" class="form-stack">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <div class="field">
+    <div class="form-group">
       <label for="name">Mod Name *</label>
-      <input id="name" name="name" type="text" required minlength="2" maxlength="80" placeholder="e.g. Phobos Outpost">
+      <input id="name" class="field" name="name" type="text" required minlength="2" maxlength="80" placeholder="e.g. Phobos Outpost">
     </div>
-    <div class="field">
+    <div class="form-group">
       <label for="category">Category</label>
-      <select id="category" name="category">
+      <select id="category" class="field" name="category">
         {{range .Categories}}<option value="{{.}}">{{catLabel .}}</option>{{end}}
       </select>
     </div>
-    <div class="field">
+    <div class="form-group">
       <label for="summary">Short Summary</label>
-      <input id="summary" name="summary" type="text" maxlength="160" placeholder="One-line pitch shown in the mod browser">
+      <input id="summary" class="field" name="summary" type="text" maxlength="160" placeholder="One-line pitch shown in the mod browser">
     </div>
-    <div class="field">
+    <div class="form-group">
       <label for="description">Description</label>
-      <textarea id="description" name="description" rows="5" placeholder="Describe maps, gameplay changes, co-op/deathmatch support, and credits..."></textarea>
+      <textarea id="description" class="field" name="description" rows="5" placeholder="Describe maps, gameplay changes, co-op/deathmatch support, and credits…"></textarea>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      <div class="field">
+    <div class="form-row">
+      <div class="form-group">
         <label for="version">Version</label>
-        <input id="version" name="version" type="text" value="1.0" maxlength="24">
+        <input id="version" class="field" name="version" type="text" value="1.0" maxlength="24">
       </div>
-      <div class="field">
+      <div class="form-group">
         <label for="license">License</label>
-        <input id="license" name="license" type="text" value="Community" maxlength="48" placeholder="e.g. BSD-3-Clause, CC-BY, Community">
+        <input id="license" class="field" name="license" type="text" value="Community" maxlength="48" placeholder="e.g. BSD-3-Clause, CC-BY, Community">
       </div>
     </div>
-    <div class="field">
+    <div class="form-group">
       <label for="release_notes">Release Notes</label>
-      <textarea id="release_notes" name="release_notes" rows="2" placeholder="Optional notes for this version"></textarea>
+      <textarea id="release_notes" class="field" name="release_notes" rows="2" placeholder="Optional notes for this version"></textarea>
     </div>
-    <div class="field">
+    <div class="form-group">
       <label for="wad">WAD File (.wad, up to 100 MB) *</label>
-      <input id="wad" name="wad" type="file" accept=".wad" required>
-      <small>Validated on upload for clean WAD headers, map slots, and checksums.</small>
+      <input id="wad" class="field" name="wad" type="file" accept=".wad" required>
+      <span class="hint">Checked on upload for valid WAD structure, included maps, and file integrity.</span>
     </div>
-    <div class="field">
-      <label for="cover">Cover Image (optional PNG/JPG/WebP, 16:9 recommended)</label>
-      <input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp">
+    <div class="form-group">
+      <label for="cover">Cover Image (optional PNG, JPG, or WebP — 16:9 recommended)</label>
+      <input id="cover" class="field" name="cover" type="file" accept="image/png,image/jpeg,image/webp">
     </div>
-    <button class="btn btn-primary" type="submit">Publish Mod</button>
+    <div class="action-row">
+      <button class="btn primary" type="submit">Publish Mod</button>
+      <a class="btn ghost" href="/mods">Cancel</a>
+    </div>
   </form>
-</div>
+</section>
 {{end}}

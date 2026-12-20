@@ -1,21 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <title>OpenPak OpenDoom</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2b0c0c"/>
-      <stop offset="100%" stop-color="#110709"/>
+    <linearGradient id="bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0432d"/>
+      <stop offset="52%" stop-color="#c4272d"/>
+      <stop offset="100%" stop-color="#8b1720"/>
     </linearGradient>
-    <linearGradient id="fire" x1="32" y1="10" x2="32" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ff6b35"/>
-      <stop offset="55%" stop-color="#dc2626"/>
-      <stop offset="100%" stop-color="#7f1d1d"/>
+    <linearGradient id="tint" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity=".20"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="36" y1="54" x2="92" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb347"/>
+      <stop offset="50%" stop-color="#ff6b35"/>
+      <stop offset="100%" stop-color="#f97316"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
-  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#dc2626" stroke-opacity="0.45" stroke-width="2"/>
-  <!-- Stylized armored helmet visor / shield -->
-  <path d="M16 18 L32 11 L48 18 L51 35 L44 50 L32 54 L20 50 L13 35 Z" fill="url(#fire)" stroke="#fca5a5" stroke-opacity="0.35" stroke-width="1.5"/>
-  <path d="M20 27 L32 23 L44 27 L42 36 L32 39 L22 36 Z" fill="#140708"/>
-  <path d="M23 29 L31 27 L31 35 L24 34 Z" fill="#f97316"/>
-  <path d="M41 29 L33 27 L33 35 L40 34 Z" fill="#f97316"/>
-  <path d="M25 44 L32 46 L39 44" stroke="#140708" stroke-width="3" stroke-linecap="round"/>
+  <path fill="url(#bg)" d="M64 5C110 5 123 18 123 64S110 123 64 123 5 110 5 64 18 5 64 5Z"/>
+  <path fill="url(#tint)" d="M64 5C110 5 123 18 123 64S110 123 64 123 5 110 5 64 18 5 64 5Z"/>
+  <!-- Stylized marine helmet crest & faceplate -->
+  <path fill="#ffffff" d="M64 24L92 36L98 66L86 94L64 103L42 94L30 66L36 36Z"/>
+  <!-- Helmet brow ridge -->
+  <path fill="#8b1720" fill-opacity=".22" d="M40 43L64 35L88 43L85 50L64 44L43 50Z"/>
+  <!-- Visor recess -->
+  <path fill="#142938" d="M39 54L64 47L89 54L85 71L64 76L43 71Z"/>
+  <!-- Glowing ember visor lenses -->
+  <path fill="url(#visor)" d="M44 58L61 54V69L47 67Z"/>
+  <path fill="url(#visor)" d="M84 58L67 54V69L81 67Z"/>
+  <!-- Respirator grille -->
+  <path stroke="#142938" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M51 86L64 90L77 86"/>
+  <path stroke="#142938" stroke-width="3.5" stroke-linecap="round" d="M56 79H72"/>
 </svg>
