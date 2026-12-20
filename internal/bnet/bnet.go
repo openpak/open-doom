@@ -6,6 +6,7 @@
 package bnet
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -13,6 +14,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"io"
 	"log/slog"
 	"net/http"
@@ -659,27 +663,53 @@ func (s *Service) handleMediaDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m, err := s.store.GetMod(r.Context(), modID, "")
-	if err != nil || m.Hidden || m.CoverPath == "" {
+	if err != nil || m.Hidden {
 		http.NotFound(w, r)
 		return
 	}
-	fullPath := filepath.Join(s.dataDir, filepath.Clean(m.CoverPath))
-	if !strings.HasPrefix(fullPath, filepath.Clean(s.dataDir)+string(filepath.Separator)) {
-		http.NotFound(w, r)
-		return
+	if m.CoverPath != "" {
+		fullPath := filepath.Join(s.dataDir, filepath.Clean(m.CoverPath))
+		if strings.HasPrefix(fullPath, filepath.Clean(s.dataDir)+string(filepath.Separator)) {
+			if f, err := os.Open(fullPath); err == nil {
+				defer f.Close()
+				if st, err := f.Stat(); err == nil {
+					http.ServeContent(w, r, filepath.Base(fullPath), st.ModTime(), f)
+					return
+				}
+			}
+		}
 	}
-	f, err := os.Open(fullPath)
-	if err != nil {
-		http.NotFound(w, r)
-		return
+	// Serve a deterministic dark-crimson JPEG fallback cover when a mod has no uploaded cover image.
+	buf := renderFallbackCoverJPEG(m.ID)
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(buf)
+}
+
+func renderFallbackCoverJPEG(seed int64) []byte {
+	const w, h = 640, 360
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	accentR := uint8(160 + (seed*37)%80)
+	accentG := uint8(24 + (seed*19)%40)
+	accentB := uint8(28 + (seed*29)%35)
+	for y := 0; y < h; y++ {
+		ty := float64(y) / float64(h)
+		for x := 0; x < w; x++ {
+			tx := float64(x) / float64(w)
+			// Diagonal crimson-steel gradient with subtle border frame.
+			r := uint8(18 + float64(accentR)*(1.0-ty*0.65)*(0.35+tx*0.65))
+			g := uint8(10 + float64(accentG)*(1.0-ty*0.7)*(0.25+tx*0.5))
+			b := uint8(14 + float64(accentB)*(1.0-ty*0.5))
+			if x < 6 || x >= w-6 || y < 6 || y >= h-6 {
+				r, g, b = 180, 32, 48
+			}
+			img.SetRGBA(x, y, color.RGBA{R: r, G: g, B: b, A: 255})
+		}
 	}
-	defer f.Close()
-	st, err := f.Stat()
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	http.ServeContent(w, r, filepath.Base(fullPath), st.ModTime(), f)
+	var out bytes.Buffer
+	_ = jpeg.Encode(&out, img, &jpeg.Options{Quality: 82})
+	return out.Bytes()
 }
 
 // writeContentList matches BDK v2 ConvertListContentResponse + ConvertPageInfo.
@@ -747,28 +777,37 @@ func (s *Service) formatContent(m store.Mod, viewerID string) map[string]any {
 		},
 	}
 
-	var coverObj any
-	var previewObj any
+	coverFile := "cover.jpg"
+	coverType := "image/jpeg"
 	if m.CoverPath != "" {
-		base := filepath.Base(m.CoverPath)
-		ft := "image/jpeg"
-		if strings.HasSuffix(strings.ToLower(base), ".png") {
-			ft = "image/png"
+		coverFile = filepath.Base(m.CoverPath)
+		if strings.HasSuffix(strings.ToLower(coverFile), ".png") {
+			coverType = "image/png"
 		}
-		mediaItem := map[string]any{
-			"media_id":       idStr + "-cover",
-			"classification": "CLASSIFICATION_COVER_IMAGE",
-			"s3bucket":       "api.bethesda.net",
-			"s3key":          fmt.Sprintf("bnet-media/%d/%s", m.ID, base),
-			"filename":       base,
-			"file_type":      ft,
-			"width":          800,
-			"height":         450,
-			"order":          0,
-			"draft_deleted":  false,
-		}
-		coverObj = mediaItem
-		previewObj = mediaItem
+	}
+	previewObj := map[string]any{
+		"media_id":       idStr + "-preview",
+		"classification": "CLASSIFICATION_PREVIEW_IMAGE",
+		"s3bucket":       "api.bethesda.net",
+		"s3key":          fmt.Sprintf("bnet-media/%d/%s", m.ID, coverFile),
+		"filename":       coverFile,
+		"file_type":      coverType,
+		"width":          640,
+		"height":         360,
+		"order":          0,
+		"draft_deleted":  false,
+	}
+	coverObj := map[string]any{
+		"media_id":       idStr + "-cover",
+		"classification": "CLASSIFICATION_COVER_IMAGE",
+		"s3bucket":       "api.bethesda.net",
+		"s3key":          fmt.Sprintf("bnet-media/%d/%s", m.ID, coverFile),
+		"filename":       coverFile,
+		"file_type":      coverType,
+		"width":          640,
+		"height":         360,
+		"order":          0,
+		"draft_deleted":  false,
 	}
 
 	releaseNotes := []any{
@@ -843,6 +882,10 @@ func (s *Service) formatContent(m store.Mod, viewerID string) map[string]any {
 		"required_mods":        []any{},
 		"moderation_state":     "MODERATION_STATE_APPROVED",
 		"status":               "STATUS_SUCCESS",
+		"error_info":           "",
+		"catalog_info":         []any{},
+		"preview_image":        previewObj,
+		"cover_image":          coverObj,
 		"stats": map[string]any{
 			"totals":    statsTotals,
 			"platforms": map[string]any{"NINTENDOSWITCH": statsTotals},
@@ -851,10 +894,6 @@ func (s *Service) formatContent(m store.Mod, viewerID string) map[string]any {
 		"videos":            []any{},
 		"download":          downloads,
 		"release_notes":     releaseNotes,
-	}
-	if coverObj != nil {
-		out["cover_image"] = coverObj
-		out["preview_image"] = previewObj
 	}
 	return out
 }
