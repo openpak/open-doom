@@ -1,0 +1,105 @@
+{{define "content"}}
+<div class="detail-grid">
+  <div class="panel">
+    <img class="detail-cover" src="/media/{{.Mod.ID}}" alt="{{.Mod.Name}}">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <span class="badge badge-cat">{{catLabel .Mod.Category}}</span>
+      <span class="badge">{{.Mod.WadType}}</span>
+      <span class="badge">v{{.Mod.Version}}</span>
+      {{if .Mod.AuthorOfficial}}<span class="badge badge-sub">Curated</span>{{end}}
+    </div>
+    <h1 style="margin:4px 0 8px">{{.Mod.Name}}</h1>
+    <p style="color:var(--muted);margin-top:0">By <a href="/creators/{{.Mod.AuthorName}}">{{.Mod.AuthorName}}</a> · Published {{fmtDate .Mod.CreatedAt}}</p>
+
+    {{if .Mod.Description}}
+      <div style="white-space:pre-line;margin:18px 0">{{.Mod.Description}}</div>
+    {{else if .Mod.Summary}}
+      <p>{{.Mod.Summary}}</p>
+    {{end}}
+
+    {{if .Mod.ReleaseNotes}}
+      <h3>Release Notes</h3>
+      <p style="color:var(--muted);white-space:pre-line">{{.Mod.ReleaseNotes}}</p>
+    {{end}}
+
+    {{if .Mod.Maps}}
+      <h3>Included Maps ({{len .Mod.Maps}})</h3>
+      <div class="map-chips">
+        {{range .Mod.Maps}}<span class="map-chip">{{.}}</span>{{end}}
+      </div>
+    {{end}}
+  </div>
+
+  <aside style="display:flex;flex-direction:column;gap:16px">
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px">
+      {{if .User}}
+        <form method="post" action="/mods/{{.Mod.ID}}/subscribe">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          {{if .Mod.ViewerSubscribed}}
+            <input type="hidden" name="action" value="unsubscribe">
+            <button class="btn btn-ok" style="width:100%" type="submit">✓ Subscribed (Syncs In-Game)</button>
+          {{else}}
+            <input type="hidden" name="action" value="subscribe">
+            <button class="btn btn-primary" style="width:100%" type="submit">+ Subscribe for In-Game Play</button>
+          {{end}}
+        </form>
+        <form method="post" action="/mods/{{.Mod.ID}}/like">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          {{if .Mod.ViewerLiked}}
+            <input type="hidden" name="action" value="unlike">
+            <button class="btn" style="width:100%" type="submit">♥ Liked ({{.Mod.Likes}})</button>
+          {{else}}
+            <input type="hidden" name="action" value="like">
+            <button class="btn" style="width:100%" type="submit">♡ Like ({{.Mod.Likes}})</button>
+          {{end}}
+        </form>
+      {{else if .SSOEnabled}}
+        <a class="btn btn-primary" href="/auth/login?next=/mods/{{.Mod.ID}}">Sign in to Subscribe</a>
+      {{end}}
+      <a class="btn" href="/mods/{{.Mod.ID}}/download">Download .WAD ({{fmtBytes .Mod.WadSize}})</a>
+    </div>
+
+    <div class="panel">
+      <div class="kv"><span>Filename</span><strong>{{.Mod.WadFilename}}</strong></div>
+      <div class="kv"><span>Size</span><strong>{{fmtBytes .Mod.WadSize}}</strong></div>
+      <div class="kv"><span>Lumps</span><strong>{{.Mod.LumpCount}}</strong></div>
+      <div class="kv"><span>License</span><strong>{{.Mod.License}}</strong></div>
+      <div class="kv"><span>Downloads</span><strong>{{.Mod.Downloads}}</strong></div>
+      <div class="kv"><span>Subscribers</span><strong>{{.Mod.Subscribers}}</strong></div>
+      <div class="kv"><span>Likes</span><strong>{{.Mod.Likes}}</strong></div>
+    </div>
+
+    {{if .CanDelete}}
+    <div class="panel">
+      <form method="post" action="/mods/{{.Mod.ID}}/delete" onsubmit="return confirm('Delete this mod permanently?')">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn btn-danger" style="width:100%" type="submit">Delete Mod</button>
+      </form>
+    </div>
+    {{end}}
+
+    {{if .User}}
+    <details class="panel">
+      <summary style="cursor:pointer;font-weight:600;color:var(--muted)">Report this mod</summary>
+      <form method="post" action="/mods/{{.Mod.ID}}/report" style="margin-top:12px">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="field">
+          <label for="reason">Reason</label>
+          <select id="reason" name="reason">
+            <option value="Broken WAD">Broken or crashing WAD</option>
+            <option value="Copyright">Commercial / copyrighted content</option>
+            <option value="Inappropriate">Inappropriate content</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="details">Details</label>
+          <textarea id="details" name="details" rows="3" placeholder="Tell moderators what's wrong..."></textarea>
+        </div>
+        <button class="btn btn-sm" type="submit">Submit Report</button>
+      </form>
+    </details>
+    {{end}}
+  </aside>
+</div>
+{{end}}

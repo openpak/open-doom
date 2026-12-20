@@ -1,0 +1,34 @@
+{{define "content"}}
+<section class="block">
+  <div class="block-head">
+    <h2>Open Moderation Reports ({{len .Reports}})</h2>
+  </div>
+  {{if .Reports}}
+  <div style="display:flex;flex-direction:column;gap:12px">
+    {{range .Reports}}
+    <div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <div>
+        <strong><a href="/mods/{{.ModID}}">{{.ModName}}</a></strong>
+        <span class="badge" style="margin-left:8px">{{.Reason}}</span>
+        <div style="color:var(--muted);font-size:0.88rem;margin-top:4px">{{.Details}} · Reported {{fmtDate .CreatedAt}}</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <form method="post" action="/admin/reports/{{.ID}}/resolve">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input type="hidden" name="action" value="dismiss">
+          <button class="btn btn-sm" type="submit">Dismiss</button>
+        </form>
+        <form method="post" action="/admin/reports/{{.ID}}/resolve">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <input type="hidden" name="action" value="hide">
+          <button class="btn btn-danger btn-sm" type="submit">Hide Mod</button>
+        </form>
+      </div>
+    </div>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="panel">No open reports. Everything looks clean!</div>
+  {{end}}
+</section>
+{{end}}

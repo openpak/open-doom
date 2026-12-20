@@ -1,0 +1,50 @@
+{{define "content"}}
+<section class="hero">
+  <h1>Community WAD Mods for DOOM + DOOM II</h1>
+  <p>Discover, subscribe, and share classic campaigns, co-op megawads, and deathmatch arenas. Mods you subscribe to here sync straight into the in-game Mods menu when you play on OpenPak.</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/mods">Browse All Mods</a>
+    <a class="btn" href="/upload">Upload a WAD</a>
+    <a class="btn" href="{{.OpenVerseURL}}" target="_blank" rel="noopener">Join the OpenVerse Community</a>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-val">{{.Stats.Mods}}</div><div class="stat-lbl">Community Mods</div></div>
+    <div class="stat-box"><div class="stat-val">{{.Stats.Downloads}}</div><div class="stat-lbl">Downloads</div></div>
+    <div class="stat-box"><div class="stat-val">{{.Stats.Subscribers}}</div><div class="stat-lbl">Subscriptions</div></div>
+    <div class="stat-box"><div class="stat-val">{{.Stats.Creators}}</div><div class="stat-lbl">Creators</div></div>
+  </div>
+</section>
+
+{{if .Featured}}
+<section class="block">
+  <div class="block-head">
+    <h2>Featured Mods</h2>
+    <a href="/mods?sort=popular">View all →</a>
+  </div>
+  <div class="grid">
+    {{range .Featured}}{{template "mod_card" .}}{{end}}
+  </div>
+</section>
+{{end}}
+
+<section class="block">
+  <div class="block-head">
+    <h2>Recently Added</h2>
+    <a href="/mods?sort=newest">Browse newest →</a>
+  </div>
+  {{if .Recent}}
+  <div class="grid">
+    {{range .Recent}}{{template "mod_card" .}}{{end}}
+  </div>
+  {{else}}
+  <div class="panel">No mods have been published yet. <a href="/upload">Be the first to upload a WAD!</a></div>
+  {{end}}
+</section>
+
+<section class="block">
+  <div class="panel">
+    <h2 style="margin-top:0">How to Play Community Mods</h2>
+    <p style="color:var(--muted);margin-bottom:0">Open <strong>DOOM + DOOM II</strong> while connected to OpenPak and choose <strong>Mods</strong> from the main menu. Browse featured WADs directly in-game or sign in here to subscribe from your browser — your subscribed mods appear automatically in your in-game library ready to download and play solo or online.</p>
+  </div>
+</section>
+{{end}}

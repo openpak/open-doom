@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="icon" href="/static/opendoom.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <img src="/static/opendoom.svg" alt="OpenDoom">
+        <span>OpenDoom <span class="brand-sub">Community Mod Hub</span></span>
+      </a>
+      <nav class="main-nav">
+        <a href="/" {{if eq .Nav "home"}}class="active"{{end}}>Home</a>
+        <a href="/mods" {{if eq .Nav "browse"}}class="active"{{end}}>Browse Mods</a>
+        <a href="/upload" {{if eq .Nav "upload"}}class="active"{{end}}>Upload WAD</a>
+        {{if .User}}<a href="/library" {{if eq .Nav "library"}}class="active"{{end}}>My Library</a>{{end}}
+        {{if .IsModerator}}<a href="/admin/reports" {{if eq .Nav "reports"}}class="active"{{end}}>Reports</a>{{end}}
+        <a href="{{.OpenVerseURL}}" target="_blank" rel="noopener">OpenVerse</a>
+      </nav>
+      <div class="user-bar">
+        {{if .User}}
+          <a class="chip" href="/library"><span class="avatar">{{.User.Initial}}</span>{{.User.Name}}</a>
+          <a class="btn btn-sm" href="/auth/logout">Sign out</a>
+        {{else if .SSOEnabled}}
+          <a class="btn btn-primary btn-sm" href="/auth/login">Sign in with OpenPak</a>
+        {{end}}
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {{if .Flash}}<div class="alert alert-ok" style="margin-top:20px">{{.Flash}}</div>{{end}}
+    {{if .ErrorMsg}}<div class="alert alert-err" style="margin-top:20px">{{.ErrorMsg}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>OpenDoom — Community mod portal for DOOM + DOOM II on <a href="{{.WebsiteURL}}">OpenPak</a>.</div>
+      <div><a href="{{.WebsiteURL}}/titles">All Games</a> · <a href="{{.OpenVerseURL}}">DOOM Community</a> · <a href="/mods">Browse WADs</a></div>
+    </div>
+  </footer>
+</body>
+</html>
+{{define "mod_card"}}
+<article class="card">
+  <a class="card-cover" href="/mods/{{.ID}}">
+    <img src="/media/{{.ID}}" alt="{{.Name}}" loading="lazy">
+    <span class="badge badge-cat badge-corner">{{catLabel .Category}}</span>
+    {{if .ViewerSubscribed}}<span class="badge badge-sub badge-corner-r">Subscribed</span>{{end}}
+  </a>
+  <div class="card-body">
+    <h3 class="card-title"><a href="/mods/{{.ID}}">{{.Name}}</a></h3>
+    <p class="card-summary">{{if .Summary}}{{.Summary}}{{else}}{{.Description}}{{end}}</p>
+    <div class="card-meta">
+      <span>by <a href="/creators/{{.AuthorName}}">{{.AuthorName}}</a></span>
+      <span>{{fmtBytes .WadSize}} · {{.Downloads}} ↓</span>
+    </div>
+  </div>
+</article>
+{{end}}

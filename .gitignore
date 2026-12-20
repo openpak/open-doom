@@ -1,0 +1,7 @@
+/mario-maker
+*.test
+*.out
+.env
+/cache/
+next-session.md
+NEXT-SESSION.md

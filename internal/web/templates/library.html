@@ -1,0 +1,30 @@
+{{define "content"}}
+<section class="block">
+  <div class="block-head">
+    <h2>Subscribed Mods ({{len .Subscribed}})</h2>
+    <a href="/mods">Find more mods →</a>
+  </div>
+  <p style="color:var(--muted);margin-top:-8px">Mods listed here sync automatically with your in-game Mods library in DOOM + DOOM II.</p>
+  {{if .Subscribed}}
+  <div class="grid">
+    {{range .Subscribed}}{{template "mod_card" .}}{{end}}
+  </div>
+  {{else}}
+  <div class="panel">You haven't subscribed to any mods yet. <a href="/mods">Browse the catalog</a> to add some!</div>
+  {{end}}
+</section>
+
+<section class="block">
+  <div class="block-head">
+    <h2>My Uploaded Mods ({{len .Authored}})</h2>
+    <a class="btn btn-primary btn-sm" href="/upload">+ Upload WAD</a>
+  </div>
+  {{if .Authored}}
+  <div class="grid">
+    {{range .Authored}}{{template "mod_card" .}}{{end}}
+  </div>
+  {{else}}
+  <div class="panel">You haven't uploaded any mods yet. <a href="/upload">Share your first WAD</a>!</div>
+  {{end}}
+</section>
+{{end}}

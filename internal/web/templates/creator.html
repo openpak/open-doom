@@ -1,0 +1,15 @@
+{{define "content"}}
+<section class="block">
+  <div class="block-head">
+    <h2>Mods by {{.CreatorName}} ({{.Total}})</h2>
+    <a href="/mods">← All Mods</a>
+  </div>
+  {{if .Mods}}
+  <div class="grid">
+    {{range .Mods}}{{template "mod_card" .}}{{end}}
+  </div>
+  {{else}}
+  <div class="panel">No published mods found for this creator.</div>
+  {{end}}
+</section>
+{{end}}

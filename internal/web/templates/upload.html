@@ -1,0 +1,52 @@
+{{define "content"}}
+<div class="panel form-panel">
+  <h1 style="margin-top:0">Upload a Community WAD Mod</h1>
+  <p style="color:var(--muted)">Share your custom maps, megawads, or deathmatch packs with everyone playing DOOM + DOOM II on OpenPak. Only upload original community WADs or freely distributable open-license WADs — commercial retail game WADs are automatically rejected.</p>
+
+  <form method="post" action="/upload" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="field">
+      <label for="name">Mod Name *</label>
+      <input id="name" name="name" type="text" required minlength="2" maxlength="80" placeholder="e.g. Phobos Outpost">
+    </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        {{range .Categories}}<option value="{{.}}">{{catLabel .}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="summary">Short Summary</label>
+      <input id="summary" name="summary" type="text" maxlength="160" placeholder="One-line pitch shown in the mod browser">
+    </div>
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="5" placeholder="Describe maps, gameplay changes, co-op/deathmatch support, and credits..."></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field">
+        <label for="version">Version</label>
+        <input id="version" name="version" type="text" value="1.0" maxlength="24">
+      </div>
+      <div class="field">
+        <label for="license">License</label>
+        <input id="license" name="license" type="text" value="Community" maxlength="48" placeholder="e.g. BSD-3-Clause, CC-BY, Community">
+      </div>
+    </div>
+    <div class="field">
+      <label for="release_notes">Release Notes</label>
+      <textarea id="release_notes" name="release_notes" rows="2" placeholder="Optional notes for this version"></textarea>
+    </div>
+    <div class="field">
+      <label for="wad">WAD File (.wad, up to 100 MB) *</label>
+      <input id="wad" name="wad" type="file" accept=".wad" required>
+      <small>Validated on upload for clean WAD headers, map slots, and checksums.</small>
+    </div>
+    <div class="field">
+      <label for="cover">Cover Image (optional PNG/JPG/WebP, 16:9 recommended)</label>
+      <input id="cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp">
+    </div>
+    <button class="btn btn-primary" type="submit">Publish Mod</button>
+  </form>
+</div>
+{{end}}

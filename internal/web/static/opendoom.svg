@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2b0c0c"/>
+      <stop offset="100%" stop-color="#110709"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="32" y1="10" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff6b35"/>
+      <stop offset="55%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#dc2626" stroke-opacity="0.45" stroke-width="2"/>
+  <!-- Stylized armored helmet visor / shield -->
+  <path d="M16 18 L32 11 L48 18 L51 35 L44 50 L32 54 L20 50 L13 35 Z" fill="url(#fire)" stroke="#fca5a5" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M20 27 L32 23 L44 27 L42 36 L32 39 L22 36 Z" fill="#140708"/>
+  <path d="M23 29 L31 27 L31 35 L24 34 Z" fill="#f97316"/>
+  <path d="M41 29 L33 27 L33 35 L40 34 Z" fill="#f97316"/>
+  <path d="M25 44 L32 46 L39 44" stroke="#140708" stroke-width="3" stroke-linecap="round"/>
+</svg>
