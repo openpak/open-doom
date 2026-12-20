@@ -96,7 +96,7 @@ func TestWebPagesAndHealth(t *testing.T) {
 		{"/", "Freedoom: Phase 1"},
 		{"/mods", "Browse Mods"},
 		{"/mods/1", "E1M1"},
-		{"/media/1", "<svg"},
+		{"/media/1", "WEBP"},
 		{"/static/opendoom.svg", "<svg"},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
@@ -153,7 +153,8 @@ func TestWebAdditionalPagesAndAssets(t *testing.T) {
 		{"/static/hero-doom.svg", http.StatusOK, "<svg"},
 		{"/static/pillselect.js", http.StatusOK, "data-pillselect"},
 		{"/static/fonts/mplus-rounded-700.woff2", http.StatusOK, ""},
-		{"/media/1", http.StatusOK, "OPENDOOM"},
+		{"/static/categories/singleplayer.webp", http.StatusOK, "WEBP"},
+		{"/media/1", http.StatusOK, "WEBP"},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 		rec := httptest.NewRecorder()

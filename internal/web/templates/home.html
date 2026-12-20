@@ -17,10 +17,30 @@
   <div class="kpi-card"><span class="kpi-val">{{num .Stats.Creators}}</span><span class="kpi-lbl">Creators</span></div>
 </div>
 
-<nav class="tabs" aria-label="Category" data-pillselect>
-  <a href="/mods" aria-current="page">All Mods</a>
-  {{range .Categories}}<a href="/mods?category={{.}}">{{catLabel .}}</a>{{end}}
-</nav>
+{{if .CategoryCards}}
+<section class="shelf" aria-labelledby="cat-heading">
+  <div class="section-head">
+    <h2 id="cat-heading">Browse by Category</h2>
+    <a href="/mods">All mods →</a>
+  </div>
+  <ul class="cat-grid">
+    {{range .CategoryCards}}
+    <li class="cat-wrap">
+      <a class="cat-card" href="/mods?category={{.Slug}}">
+        <span class="cat-art">
+          <img src="{{.Image}}" alt="" loading="lazy">
+          <span class="cat-count">{{if eq .Count 1}}1 mod{{else}}{{num .Count}} mods{{end}}</span>
+        </span>
+        <span class="cat-body">
+          <span class="cat-title">{{.Label}}</span>
+          <span class="cat-sub">{{.Tagline}}</span>
+        </span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
 
 {{if .Featured}}
 <section class="shelf">

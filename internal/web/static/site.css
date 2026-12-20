@@ -323,6 +323,35 @@ label { font-family: var(--font-ui); font-weight: 700; font-size: .9rem; color: 
 .form-row { display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 36rem) { .form-row { grid-template-columns: 1fr 1fr; } }
 
+/* Rewards-Shop-inspired visual category cards */
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0; }
+.cat-wrap { min-width: 0; }
+.cat-card { position: relative; display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-sm);
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms cubic-bezier(.22, 1, .36, 1), border-color 180ms ease; }
+@media (prefers-color-scheme: dark) { .cat-card { border-color: color-mix(in srgb, var(--line-2) 60%, transparent); } }
+.cat-card:hover, .cat-card:focus-visible { transform: translateY(-2px); border-color: var(--cursor);
+  box-shadow: 0 0 0 3px var(--cursor), 0 0 0 6px color-mix(in srgb, var(--cursor) 20%, transparent), var(--shadow-md); outline: none; }
+.cat-art { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; background: #0c1925; overflow: hidden; flex: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
+.cat-art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 50%, rgb(0 0 0 / .45) 100%); }
+.cat-art img { width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform 280ms cubic-bezier(.22, 1, .36, 1), filter 220ms ease; }
+.cat-card:hover .cat-art img { transform: scale(1.05); filter: brightness(1.04) saturate(1.06); }
+.cat-count { position: absolute; right: .65rem; bottom: .55rem; z-index: 2; padding: .18rem .58rem; border-radius: 999px;
+  font: 800 .72rem/1.3 var(--font-ui); letter-spacing: .01em; color: #fff;
+  background: rgb(9 18 27 / .68); border: 1px solid rgb(255 255 255 / .22);
+  -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); }
+.cat-body { display: flex; flex-direction: column; gap: .2rem; padding: .85rem 1rem .95rem; }
+.cat-title { font: 800 1.02rem/1.25 var(--font-ui); color: var(--ink); letter-spacing: -.015em; }
+.cat-sub { font-size: .86rem; line-height: 1.4; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .cat-card, .cat-art img { transition: none; }
+  .cat-card:hover { transform: none; }
+  .cat-card:hover .cat-art img { transform: none; }
+}
+
 /* Empty state & reports */
 .empty-card { display: flex; align-items: center; gap: 1rem; padding: 1.25rem 1.4rem; border-radius: 16px;
   border: 1px dashed var(--line-2); background: color-mix(in srgb, var(--raised) 65%, transparent); color: var(--muted); }

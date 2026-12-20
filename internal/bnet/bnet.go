@@ -52,18 +52,20 @@ type IdentityVerifier interface {
 
 // Config configures the BDK v2 / UGC Mods v2 handler.
 type Config struct {
-	Store    Store
-	Identity IdentityVerifier
-	DataDir  string
-	Log      *slog.Logger
+	Store         Store
+	Identity      IdentityVerifier
+	DataDir       string
+	FallbackCover func(category string) []byte
+	Log           *slog.Logger
 }
 
 // Service serves in-game Bethesda.net BDK v2 and UGC Mods v2 requests.
 type Service struct {
-	store   Store
-	id      IdentityVerifier
-	dataDir string
-	log     *slog.Logger
+	store         Store
+	id            IdentityVerifier
+	dataDir       string
+	fallbackCover func(category string) []byte
+	log           *slog.Logger
 }
 
 // New constructs a BDK v2 service.
@@ -73,10 +75,11 @@ func New(cfg Config) *Service {
 		log = slog.Default()
 	}
 	return &Service{
-		store:   cfg.Store,
-		id:      cfg.Identity,
-		dataDir: cfg.DataDir,
-		log:     log,
+		store:         cfg.Store,
+		id:            cfg.Identity,
+		dataDir:       cfg.DataDir,
+		fallbackCover: cfg.FallbackCover,
+		log:           log,
 	}
 }
 
@@ -684,8 +687,14 @@ func (s *Service) handleMediaDownload(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	// Serve a deterministic dark-crimson JPEG fallback cover when a mod has no uploaded cover image.
-	buf := renderFallbackCoverJPEG(m.ID)
+	// Serve the bespoke illustrated category fallback JPEG (or procedural fallback) when a mod has no uploaded cover.
+	var buf []byte
+	if s.fallbackCover != nil {
+		buf = s.fallbackCover(m.Category)
+	}
+	if len(buf) == 0 {
+		buf = renderFallbackCoverJPEG(m.ID)
+	}
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
 	w.WriteHeader(http.StatusOK)

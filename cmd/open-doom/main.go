@@ -102,10 +102,11 @@ func run(log *slog.Logger) error {
 	}
 
 	bnetSvc := bnet.New(bnet.Config{
-		Store:    st,
-		Identity: idClient,
-		DataDir:  dataDir,
-		Log:      log,
+		Store:         st,
+		Identity:      idClient,
+		DataDir:       dataDir,
+		FallbackCover: web.CategoryFallbackJPEG,
+		Log:           log,
 	})
 
 	webHandler := webSrv.Handler()

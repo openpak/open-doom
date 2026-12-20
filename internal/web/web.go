@@ -178,7 +178,7 @@ func (s *Server) base(r *http.Request, title, nav string) baseData {
 		Desc:         "Browse, subscribe to, and share community WAD mods for DOOM + DOOM II on OpenPak.",
 		Nav:          nav,
 		Path:         r.URL.Path,
-		Asset:        "3",
+		Asset:        "4",
 		User:         u,
 		IsModerator:  isMod,
 		SSOEnabled:   s.cfg.Auth != nil,
@@ -252,6 +252,35 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "service": "open-doom"})
 }
 
+// CategoryCard holds display metadata for a visual category tile on the homepage.
+type CategoryCard struct {
+	Slug    string
+	Label   string
+	Tagline string
+	Image   string
+	Count   int64
+}
+
+var categoryTaglines = map[string]string{
+	"singleplayer": "Classic solo campaigns & episodes",
+	"coop":         "Maps tuned for online co-op play",
+	"deathmatch":   "Fast arenas for head-to-head battles",
+	"megawad":      "Full 32-level adventures & TCs",
+	"gameplay":     "Fresh weapons, balance & mechanics",
+	"visual":       "Textures, palettes & soundtracks",
+}
+
+// CategoryFallbackJPEG returns the embedded JPEG diorama artwork for a category,
+// used by the in-game Switch client when a mod has no uploaded custom cover.
+func CategoryFallbackJPEG(cat string) []byte {
+	slug := store.NormalizeCategory(cat)
+	b, err := assets.ReadFile("static/categories/" + slug + ".jpg")
+	if err != nil {
+		b, _ = assets.ReadFile("static/categories/singleplayer.jpg")
+	}
+	return b
+}
+
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	viewer := s.viewerID(r)
 	stats, _ := s.cfg.Store.Stats(r.Context())
@@ -266,18 +295,39 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		Limit:           8,
 		ViewerAccountID: viewer,
 	})
+	allMods, _, _ := s.cfg.Store.ListMods(r.Context(), store.ModFilter{
+		Sort:  "newest",
+		Limit: 1000,
+	})
+	counts := make(map[string]int64, len(store.ValidCategories))
+	for _, m := range allMods {
+		counts[store.NormalizeCategory(m.Category)]++
+	}
+	bd := s.base(r, "OpenDoom · Community Mods for DOOM + DOOM II", "home")
+	catCards := make([]CategoryCard, 0, len(store.ValidCategories))
+	for _, slug := range store.ValidCategories {
+		catCards = append(catCards, CategoryCard{
+			Slug:    slug,
+			Label:   store.CategoryLabel(slug),
+			Tagline: categoryTaglines[slug],
+			Image:   fmt.Sprintf("/static/categories/%s.webp?v=%s", slug, bd.Asset),
+			Count:   counts[slug],
+		})
+	}
 	s.render(w, "home", http.StatusOK, struct {
 		baseData
-		Stats      store.SiteStats
-		Featured   []store.Mod
-		Recent     []store.Mod
-		Categories []string
+		Stats         store.SiteStats
+		Featured      []store.Mod
+		Recent        []store.Mod
+		Categories    []string
+		CategoryCards []CategoryCard
 	}{
-		baseData:   s.base(r, "OpenDoom · Community Mods for DOOM + DOOM II", "home"),
-		Stats:      stats,
-		Featured:   featured,
-		Recent:     recent,
-		Categories: store.ValidCategories,
+		baseData:      bd,
+		Stats:         stats,
+		Featured:      featured,
+		Recent:        recent,
+		Categories:    store.ValidCategories,
+		CategoryCards: catCards,
 	})
 }
 
@@ -418,7 +468,18 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	// Dynamic publication-grade fallback cover banner SVG
+	// Serve bespoke illustrated category diorama WebP cover when no custom cover was uploaded.
+	catSlug := "singleplayer"
+	if err == nil && m.Category != "" {
+		catSlug = store.NormalizeCategory(m.Category)
+	}
+	if data, readErr := assets.ReadFile("static/categories/" + catSlug + ".webp"); readErr == nil {
+		w.Header().Set("Content-Type", "image/webp")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		_, _ = w.Write(data)
+		return
+	}
+	// Dynamic fallback cover banner SVG
 	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
 	_, _ = io.WriteString(w, renderFallbackCover(m, err == nil && m.Name != ""))
