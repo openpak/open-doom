@@ -4,7 +4,7 @@
 <div class="item-layout">
   <div class="side-stack">
     <div class="detail-media">
-      <img src="/media/{{.Mod.ID}}" alt="{{.Mod.Name}}">
+      <img src="/media/{{.Mod.ID}}?v={{coverVer .Mod}}" alt="{{.Mod.Name}}">
       <div class="tile-corner-l">
         <span class="badge glass cat-{{.Mod.Category}}">{{catLabel .Mod.Category}}</span>
         {{if .Mod.WadType}}<span class="badge glass">{{.Mod.WadType}}</span>{{end}}

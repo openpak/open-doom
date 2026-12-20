@@ -87,7 +87,7 @@
 {{define "mod_card"}}<li class="tile-wrap"><article class="tile">
   <a class="tile-link" href="/mods/{{.ID}}">
     <div class="tile-media card-cover">
-      <img src="/media/{{.ID}}" alt="{{.Name}}" loading="lazy">
+      <img src="/media/{{.ID}}?v={{coverVer .}}" alt="{{.Name}}" loading="lazy">
       <div class="tile-corner-l">
         <span class="badge glass cat-{{.Category}}">{{catLabel .Category}}</span>
       </div>

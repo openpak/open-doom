@@ -88,6 +88,9 @@ func New(cfg Config) (*Server, error) {
 
 	funcs := template.FuncMap{
 		"catLabel": store.CategoryLabel,
+		"coverVer": func(m store.Mod) string {
+			return fmt.Sprintf("4-%d", m.UpdatedAt.Unix())
+		},
 		"fmtBytes": formatBytes,
 		"num":      formatNum,
 		"initial":  firstInitial,
@@ -461,7 +464,11 @@ func (s *Server) handleMedia(w http.ResponseWriter, r *http.Request) {
 			if f, err := os.Open(full); err == nil {
 				defer f.Close()
 				if st, err := f.Stat(); err == nil {
-					w.Header().Set("Cache-Control", "public, max-age=86400")
+					cc := "public, max-age=300, must-revalidate"
+					if r.URL.Query().Get("v") != "" {
+						cc = "public, max-age=86400"
+					}
+					w.Header().Set("Cache-Control", cc)
 					http.ServeContent(w, r, filepath.Base(full), st.ModTime(), f)
 					return
 				}
