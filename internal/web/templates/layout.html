@@ -86,18 +86,18 @@
 
 {{define "mod_card"}}<li class="tile-wrap"><article class="tile">
   <a class="tile-link" href="/mods/{{.ID}}">
-    <div class="tile-media">
+    <div class="tile-media card-cover">
       <img src="/media/{{.ID}}" alt="{{.Name}}" loading="lazy">
+      <div class="tile-corner-l">
+        <span class="badge glass cat-{{.Category}}">{{catLabel .Category}}</span>
+      </div>
       {{if or .ViewerSubscribed .AuthorOfficial}}<div class="tile-corner">
-        {{if .ViewerSubscribed}}<span class="badge ok">Subscribed</span>{{end}}
-        {{if .AuthorOfficial}}<span class="badge soft">Curated</span>{{end}}
+        {{if .ViewerSubscribed}}<span class="badge glass ok">✓ Subscribed</span>{{end}}
+        {{if .AuthorOfficial}}<span class="badge glass soft">Curated</span>{{end}}
       </div>{{end}}
+      {{if .Maps}}<span class="tile-cover-meta">{{len .Maps}} {{if eq (len .Maps) 1}}Map{{else}}Maps{{end}}</span>{{else if .WadType}}<span class="tile-cover-meta">{{.WadType}}</span>{{end}}
     </div>
     <div class="tile-body">
-      <div class="tile-top">
-        <span class="badge cat-{{.Category}}">{{catLabel .Category}}</span>
-        {{if .WadType}}<span class="badge">{{.WadType}}</span>{{end}}
-      </div>
       <span class="tile-name" translate="no" dir="auto">{{.Name}}</span>
       {{if or .Summary .Description}}<p class="tile-desc">{{if .Summary}}{{.Summary}}{{else}}{{.Description}}{{end}}</p>{{end}}
     </div>

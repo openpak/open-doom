@@ -5,6 +5,14 @@
   <div class="side-stack">
     <div class="detail-media">
       <img src="/media/{{.Mod.ID}}" alt="{{.Mod.Name}}">
+      <div class="tile-corner-l">
+        <span class="badge glass cat-{{.Mod.Category}}">{{catLabel .Mod.Category}}</span>
+        {{if .Mod.WadType}}<span class="badge glass">{{.Mod.WadType}}</span>{{end}}
+      </div>
+      {{if or .Mod.ViewerSubscribed .Mod.AuthorOfficial}}<div class="tile-corner">
+        {{if .Mod.ViewerSubscribed}}<span class="badge glass ok">✓ Subscribed</span>{{end}}
+        {{if .Mod.AuthorOfficial}}<span class="badge glass soft">Curated</span>{{end}}
+      </div>{{end}}
     </div>
 
     <section class="card info">

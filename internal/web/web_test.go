@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -205,6 +206,25 @@ func TestWebAdditionalPagesAndAssets(t *testing.T) {
 		}
 		if !strings.Contains(rec.Body.String(), tc.want) {
 			t.Fatalf("render %s missing %q", tc.name, tc.want)
+		}
+	}
+
+	// Verify fallback SVG covers for every category are well-formed XML without format errors.
+	for i, cat := range store.ValidCategories {
+		svg := renderFallbackCover(store.Mod{
+			ID:         int64(i + 1),
+			Name:       "Test WAD & Arena: " + cat,
+			AuthorName: "Marine",
+			Category:   cat,
+			WadSize:    2 << 20,
+			Maps:       []string{"MAP01", "MAP02"},
+		}, true)
+		if strings.Contains(svg, "%!") {
+			t.Fatalf("fallback SVG for %s has fmt error: %s", cat, svg)
+		}
+		var doc any
+		if err := xml.Unmarshal([]byte(svg), &doc); err != nil {
+			t.Fatalf("fallback SVG for %s is invalid XML: %v", cat, err)
 		}
 	}
 }
