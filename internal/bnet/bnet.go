@@ -88,6 +88,9 @@ func IsBnetHost(host string) bool {
 // IsBnetPath reports whether the request path belongs to the in-game BDK v2 API.
 func IsBnetPath(path string) bool {
 	return strings.HasPrefix(path, "/beam/") ||
+		strings.HasPrefix(path, "/session/") ||
+		strings.HasPrefix(path, "/starcore/") ||
+		strings.HasPrefix(path, "/log/") ||
 		strings.HasPrefix(path, "/ugcmods/") ||
 		strings.HasPrefix(path, "/accounts/") ||
 		strings.HasPrefix(path, "/legal_documents/") ||
@@ -115,12 +118,25 @@ func (s *Service) Handler() http.Handler {
 		)
 
 		switch {
-		// File & cover media downloads (served via https://ugcmods.bethesda.net/bnet-files/... so existing Switch redirect covers them).
+		// File & cover media downloads
 		case strings.HasPrefix(path, "/bnet-files/"):
 			s.handleFileDownload(w, r)
 			return
 		case strings.HasPrefix(path, "/bnet-media/"):
 			s.handleMediaDownload(w, r)
+			return
+
+		// Starcore service status & BDK telemetry logs
+		case path == "/starcore/status":
+			w.Header().Set("X-Geo-Country", "US")
+			w.Header().Set("X-Geo-Country-Alpha-2", "US")
+			writePlatformOK(w, map[string]any{
+				"status":  "OK",
+				"country": "US",
+			})
+			return
+		case strings.HasPrefix(path, "/log/"):
+			writePlatformOK(w, map[string]any{"accepted": true})
 			return
 
 		// Legal documents
@@ -138,7 +154,7 @@ func (s *Service) Handler() http.Handler {
 			})
 			return
 
-		// Notification system list (returns empty list cleanly)
+		// Notification system list
 		case strings.HasPrefix(path, "/notification/"):
 			writeJSON(w, http.StatusOK, map[string]any{
 				"response": []any{},
@@ -152,7 +168,8 @@ func (s *Service) Handler() http.Handler {
 
 		// GeoLocation
 		case strings.Contains(path, "geolocation") || strings.Contains(path, "/geo"):
-			w.Header().Set("x-geo-country-alpha-2", "US")
+			w.Header().Set("X-Geo-Country", "US")
+			w.Header().Set("X-Geo-Country-Alpha-2", "US")
 			writePlatformOK(w, map[string]any{
 				"country":      "US",
 				"country_code": "US",
@@ -198,7 +215,6 @@ func (s *Service) Handler() http.Handler {
 			return
 		}
 
-		// Graceful fallback for auxiliary telemetry/heartbeat endpoints so the client never stalls.
 		s.log.Warn("bnet unhandled path", "method", r.Method, "path", path)
 		writePlatformOK(w, map[string]any{})
 	})
@@ -207,30 +223,21 @@ func (s *Service) Handler() http.Handler {
 func (s *Service) handleAuth(w http.ResponseWriter, r *http.Request) {
 	body := readJSONMap(r)
 
+	// Log top-level keys only (never secret token values) for diagnostics.
+	keys := make([]string, 0, len(body))
+	for k := range body {
+		keys = append(keys, k)
+	}
+	s.log.Info("bnet auth request", "path", r.URL.Path, "keys", keys)
+
 	// Try to resume an existing session if a token or session header is present.
 	if sess, ok := s.resolveSession(r, body); ok {
 		writePlatformOK(w, authResponsePayload(sess))
 		return
 	}
 
-	// Look for a Switch NSA JWT token in common BDK fields.
-	var nsaToken string
-	for _, k := range []string{"token", "external_token", "auth_token", "id_token", "nsa_id_token", "ticket", "access_token"} {
-		if v, ok := body[k].(string); ok && strings.Count(v, ".") == 2 {
-			nsaToken = v
-			break
-		}
-	}
-	if nsaToken == "" {
-		if nested, ok := body["external_auth"].(map[string]any); ok {
-			for _, k := range []string{"token", "id_token", "ticket"} {
-				if v, ok := nested[k].(string); ok && strings.Count(v, ".") == 2 {
-					nsaToken = v
-					break
-				}
-			}
-		}
-	}
+	// Look for a Switch NSA JWT token recursively across the JSON body.
+	nsaToken := findJWT(body)
 
 	accountID := ""
 	displayName := "Marine"
@@ -244,14 +251,12 @@ func (s *Service) handleAuth(w http.ResponseWriter, r *http.Request) {
 			if strings.TrimSpace(id.Nickname) != "" {
 				displayName = strings.TrimSpace(id.Nickname)
 			}
+			s.log.Info("bnet nsa verified", "account_id", accountID, "pid", switchPID, "nickname", displayName)
 		} else if err != nil {
 			s.log.Warn("bnet nsa verify failed, falling back to guest session", "err", err)
 		}
 	}
 
-	// If no NSA JWT was verified (e.g., quick account probe or guest browse),
-	// derive a deterministic guest account ID from any supplied token/username
-	// or issue an ephemeral OpenDoom session.
 	if accountID == "" {
 		if u, ok := body["username"].(string); ok && strings.TrimSpace(u) != "" {
 			displayName = strings.TrimSpace(u)
@@ -280,32 +285,34 @@ func (s *Service) handleAuth(w http.ResponseWriter, r *http.Request) {
 	writePlatformOK(w, authResponsePayload(sess))
 }
 
+// authResponsePayload matches BDK v2 ConvertInternalAuthResult + ConvertExternalAccountInfo.
 func authResponsePayload(sess store.BnetSession) map[string]any {
+	extID := sess.BUID
+	if sess.SwitchPID > 0 {
+		extID = strconv.FormatInt(sess.SwitchPID, 10)
+	}
 	return map[string]any{
-		"session_id":       sess.SessionID,
-		"token":            sess.SessionID,
-		"access_token":     sess.SessionID,
-		"bnet_login_token": sess.LoginToken,
-		"login_token":      sess.LoginToken,
-		"buid":             sess.BUID,
-		"master_id":        sess.BUID,
-		"username":         sess.DisplayName,
-		"display_name":     sess.DisplayName,
-		"account_type":     "FULL",
-		"account_state":    "ACTIVE",
-		"status":           "ACTIVE",
-		"expires_in":       2592000,
-		"account": map[string]any{
-			"buid":          sess.BUID,
-			"username":      sess.DisplayName,
-			"display_name":  sess.DisplayName,
-			"account_type":  "FULL",
-			"account_state": "ACTIVE",
-			"status":        "ACTIVE",
+		"session_token":     sess.SessionID,
+		"session_id":        sess.SessionID,
+		"token":             sess.SessionID,
+		"bnet_login_token":  sess.LoginToken,
+		"application_id":    "doom",
+		"buid":              sess.BUID,
+		"master_account_id": sess.BUID,
+		"username":          sess.DisplayName,
+		"time_to_expire":    86400,
+		"time_to_refresh":   43200,
+		"session_type":      "full",
+		"external_account": map[string]any{
+			"external_platform":     "NINTENDONSA",
+			"external_username":     sess.DisplayName,
+			"external_account_id":   extID,
+			"external_secondary_id": "",
 		},
 	}
 }
 
+// handleAccountMe matches BDK v2 AccountInfoRequest + ConvertInfoResult.
 func (s *Service) handleAccountMe(w http.ResponseWriter, r *http.Request) {
 	sess, ok := s.resolveSession(r, nil)
 	if !ok {
@@ -313,22 +320,32 @@ func (s *Service) handleAccountMe(w http.ResponseWriter, r *http.Request) {
 			AccountID:   "guest",
 			DisplayName: "Marine",
 			BUID:        accountBUID("guest"),
+			CreatedAt:   time.Now().UTC(),
 		}
 	}
+	created := sess.CreatedAt.UTC().Format(time.RFC3339)
 	accountObj := map[string]any{
-		"buid":          sess.BUID,
-		"username":      sess.DisplayName,
-		"display_name":  sess.DisplayName,
-		"account_type":  "FULL",
-		"account_state": "ACTIVE",
-		"status":        "ACTIVE",
-		"country":       "US",
+		"id":                 sess.BUID,
+		"buid":               sess.BUID,
+		"username":           sess.DisplayName,
+		"login_username":     sess.DisplayName,
+		"email_address":      "player@openpak.org",
+		"country":            "US",
+		"account_state":      "IDENTIFIED",
+		"mfa_enabled":        false,
+		"generated_username": false,
+		"verified":           true,
+		"limited":            false,
+		"created":            created,
+		"updated":            created,
+		"status": map[string]any{
+			"account_type":            "full",
+			"missing_legal_documents": []any{},
+		},
+		"authentications": []any{},
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"account":       accountObj,
-		"account_type":  "FULL",
-		"account_state": "ACTIVE",
-		"status":        "ACTIVE",
+		"account": accountObj,
 		"platform": map[string]any{
 			"code":     2000,
 			"message":  "success",
@@ -337,6 +354,7 @@ func (s *Service) handleAccountMe(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// handleCurated matches BDK v2 ConvertGetCuratedListResponse + ConvertCuratedListContentData.
 func (s *Service) handleCurated(w http.ResponseWriter, r *http.Request) {
 	viewerID := s.viewerAccountID(r)
 	featured, _, err := s.store.ListMods(r.Context(), store.ModFilter{
@@ -350,53 +368,36 @@ func (s *Service) handleCurated(w http.ResponseWriter, r *http.Request) {
 		writePlatformErr(w, http.StatusInternalServerError, 5000, "internal error")
 		return
 	}
-	allMods, _, _ := s.store.ListMods(r.Context(), store.ModFilter{
-		Sort:            "popular",
-		Limit:           24,
-		ViewerAccountID: viewerID,
-	})
 	if len(featured) == 0 {
-		featured = allMods
+		featured, _, _ = s.store.ListMods(r.Context(), store.ModFilter{
+			Sort:            "popular",
+			Limit:           24,
+			ViewerAccountID: viewerID,
+		})
 	}
 
-	featIDs := make([]string, 0, len(featured))
-	featObjs := make([]map[string]any, 0, len(featured))
+	objs := make([]map[string]any, 0, len(featured))
 	for _, m := range featured {
-		featIDs = append(featIDs, strconv.FormatInt(m.ID, 10))
-		featObjs = append(featObjs, s.formatContent(m, viewerID))
-	}
-	allIDs := make([]string, 0, len(allMods))
-	allObjs := make([]map[string]any, 0, len(allMods))
-	for _, m := range allMods {
-		allIDs = append(allIDs, strconv.FormatInt(m.ID, 10))
-		allObjs = append(allObjs, s.formatContent(m, viewerID))
-	}
-
-	curatedLists := []map[string]any{
-		{
-			"id":          "featured",
-			"name":        "Featured Mods",
-			"title":       "Featured Mods",
-			"description": "Hand-picked open-license DOOM campaigns and deathmatch arenas on OpenDoom.",
-			"content_ids": featIDs,
-			"content":     featObjs,
-		},
-		{
-			"id":          "popular",
-			"name":        "Most Popular",
-			"title":       "Most Popular",
-			"description": "Top community WADs played across OpenPak.",
-			"content_ids": allIDs,
-			"content":     allObjs,
-		},
+		objs = append(objs, s.formatContent(m, viewerID))
 	}
 
 	writePlatformOK(w, map[string]any{
-		"curated":     curatedLists,
-		"lists":       curatedLists,
-		"content_ids": featIDs,
-		"content":     featObjs,
-		"total":       len(featObjs),
+		"id":                 "featured",
+		"name":               "Featured Mods",
+		"description":        "Hand-picked open-license DOOM campaigns and deathmatch arenas on OpenDoom.",
+		"product":            "DOOM",
+		"used_by":            "DOOM",
+		"hardware_platforms": []string{"NINTENDOSWITCH", "WINDOWS"},
+		"custom_data":        map[string]any{},
+		"content": map[string]any{
+			"data": objs,
+		},
+		"collection": map[string]any{
+			"data": []any{},
+		},
+		"bundle": map[string]any{
+			"data": []any{},
+		},
 	})
 }
 
@@ -404,7 +405,6 @@ func (s *Service) handleSearchContent(w http.ResponseWriter, r *http.Request) {
 	viewerID := s.viewerAccountID(r)
 	q := r.URL.Query()
 
-	// Support explicit content_ids batch lookup (?content_ids=1,2,3 or repeated params).
 	if rawIDs := q["content_ids"]; len(rawIDs) > 0 {
 		var ids []int64
 		for _, part := range rawIDs {
@@ -429,7 +429,7 @@ func (s *Service) handleSearchContent(w http.ResponseWriter, r *http.Request) {
 	if page < 1 {
 		page = 1
 	}
-	pageSize := parseIntQuery(q.Get("number_results"), parseIntQuery(q.Get("page_size"), parseIntQuery(q.Get("limit"), 24)))
+	pageSize := parseIntQuery(q.Get("number_results"), parseIntQuery(q.Get("size"), parseIntQuery(q.Get("page_size"), parseIntQuery(q.Get("limit"), 24))))
 	if pageSize < 1 || pageSize > 100 {
 		pageSize = 24
 	}
@@ -462,7 +462,7 @@ func (s *Service) handleListSubscribed(w http.ResponseWriter, r *http.Request) {
 	if page < 1 {
 		page = 1
 	}
-	pageSize := parseIntQuery(q.Get("number_results"), parseIntQuery(q.Get("page_size"), 50))
+	pageSize := parseIntQuery(q.Get("number_results"), parseIntQuery(q.Get("size"), parseIntQuery(q.Get("page_size"), 50)))
 	if pageSize < 1 || pageSize > 100 {
 		pageSize = 50
 	}
@@ -556,12 +556,10 @@ func (s *Service) handlePreference(w http.ResponseWriter, r *http.Request, modID
 	} else if v, ok := body["like"].(bool); ok {
 		liked = &v
 	}
-	// DELETE on /preference unsubscribes.
 	if r.Method == http.MethodDelete && sub == nil {
 		f := false
 		sub = &f
 	}
-	// Empty POST/PUT on /preference defaults to subscribing.
 	if (r.Method == http.MethodPost || r.Method == http.MethodPut) && sub == nil && book == nil && liked == nil {
 		t := true
 		sub = &t
@@ -637,12 +635,12 @@ func (s *Service) handleFileDownload(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	// Count initial (non-continuation) downloads.
 	rng := r.Header.Get("Range")
 	if r.Method == http.MethodGet && (rng == "" || strings.HasPrefix(rng, "bytes=0-")) {
 		_ = s.store.IncrementDownload(r.Context(), m.ID)
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("ETag", fmt.Sprintf(`"%s"`, m.WadMD5))
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filepath.Base(m.WadFilename)))
 	http.ServeContent(w, r, m.WadFilename, st.ModTime(), f)
 }
@@ -683,120 +681,179 @@ func (s *Service) handleMediaDownload(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, filepath.Base(fullPath), st.ModTime(), f)
 }
 
+// writeContentList matches BDK v2 ConvertListContentResponse + ConvertPageInfo.
 func (s *Service) writeContentList(w http.ResponseWriter, mods []store.Mod, total, page, pageSize int, viewerID string) {
 	items := make([]map[string]any, 0, len(mods))
 	for _, m := range mods {
 		items = append(items, s.formatContent(m, viewerID))
 	}
+	from := (page - 1) * pageSize
+	if from < 0 {
+		from = 0
+	}
+	to := from + len(items)
 	writePlatformOK(w, map[string]any{
-		"content":        items,
-		"total":          total,
-		"page":           page,
-		"number_results": len(items),
-		"page_size":      pageSize,
+		"data":  items,
+		"from":  from,
+		"to":    to,
+		"total": total,
+		"page":  page,
+		"size":  len(items),
 	})
 }
 
+// formatContent matches BDK v2 ConvertContent / ConvertListContent / ConvertContentBase.
 func (s *Service) formatContent(m store.Mod, viewerID string) map[string]any {
 	idStr := strconv.FormatInt(m.ID, 10)
 	verID := idStr + "-v1"
+	authorBUID := accountBUID(firstNonEmpty(m.AuthorAccountID, m.AuthorName))
+	ctime := m.CreatedAt.UTC().Unix()
+	utime := m.UpdatedAt.UTC().Unix()
+	if ctime <= 0 {
+		ctime = time.Now().UTC().Unix()
+	}
+	if utime <= 0 {
+		utime = ctime
+	}
+
 	downloadURL := fmt.Sprintf("https://ugcmods.bethesda.net/bnet-files/%d/%s", m.ID, m.WadFilename)
-	coverURL := ""
-	if m.CoverPath != "" {
-		coverURL = fmt.Sprintf("https://ugcmods.bethesda.net/bnet-media/%d/%s", m.ID, filepath.Base(m.CoverPath))
-	}
-
-	fileObj := map[string]any{
-		"file_id":      verID,
-		"filename":     m.WadFilename,
-		"file_name":    m.WadFilename,
-		"file_type":    "WAD",
-		"binary_type":  "WAD",
+	slotObj := map[string]any{
 		"size":         m.WadSize,
-		"file_size":    m.WadSize,
-		"md5":          m.WadMD5,
-		"sha1":         m.WadSHA1,
+		"etag":         m.WadMD5,
+		"ctime":        ctime,
 		"download_url": downloadURL,
-		"url":          downloadURL,
-		"platform_id":  "NX",
-		"platforms":    []string{"NX", "WINDOWS", "PS4", "PS5", "XB1", "XBSX"},
+	}
+	releaseObj := map[string]any{
+		"note_id":      "1",
+		"version_name": m.Version,
+		"version_id":   verID,
+		"ctime":        ctime,
+		"client": map[string]any{
+			m.WadFilename: slotObj,
+		},
+		"server": map[string]any{},
+	}
+	downloads := []any{
+		map[string]any{
+			"hardware_platform": "NINTENDOSWITCH",
+			"published":         releaseObj,
+		},
+		map[string]any{
+			"hardware_platform": "WINDOWS",
+			"published":         releaseObj,
+		},
 	}
 
-	versionObj := map[string]any{
-		"content_version_id": verID,
-		"version":            m.Version,
-		"release_notes":      m.ReleaseNotes,
-		"status":             "STATUS_SUCCESS",
-		"download_url":       downloadURL,
-		"size":               m.WadSize,
-		"file_size":          m.WadSize,
-		"md5":                m.WadMD5,
-		"sha1":               m.WadSHA1,
-		"filename":           m.WadFilename,
-		"binary_type":        "WAD",
-		"file_type":          "WAD",
-		"files":              []any{fileObj},
-		"platforms":          []string{"NX", "WINDOWS"},
-		"created":            m.CreatedAt.UTC().Format(time.RFC3339),
-		"updated":            m.UpdatedAt.UTC().Format(time.RFC3339),
-	}
-
-	media := []any{}
-	if coverURL != "" {
-		media = append(media, map[string]any{
+	var coverObj any
+	var previewObj any
+	if m.CoverPath != "" {
+		base := filepath.Base(m.CoverPath)
+		ft := "image/jpeg"
+		if strings.HasSuffix(strings.ToLower(base), ".png") {
+			ft = "image/png"
+		}
+		mediaItem := map[string]any{
 			"media_id":       idStr + "-cover",
-			"classification": "CLASSIFICATION_SCREENSHOT_IMAGE",
-			"url":            coverURL,
-			"s3key":          coverURL,
-		})
+			"classification": "CLASSIFICATION_COVER_IMAGE",
+			"s3bucket":       "ugcmods.bethesda.net",
+			"s3key":          fmt.Sprintf("bnet-media/%d/%s", m.ID, base),
+			"filename":       base,
+			"file_type":      ft,
+			"width":          800,
+			"height":         450,
+			"order":          0,
+			"draft_deleted":  false,
+		}
+		coverObj = mediaItem
+		previewObj = mediaItem
 	}
 
-	cats := []string{store.CategoryLabel(m.Category)}
+	releaseNotes := []any{
+		map[string]any{
+			"hardware_platform": "NINTENDOSWITCH",
+			"release_notes": []any{
+				map[string]any{
+					"note_id":      "1",
+					"note":         firstNonEmpty(m.ReleaseNotes, "Initial release on OpenDoom."),
+					"version_name": m.Version,
+					"published":    true,
+					"language":     "en",
+					"ctime":        ctime,
+					"utime":        utime,
+				},
+			},
+		},
+	}
+
+	statsTotals := map[string]any{
+		"bookmarks":  m.Subscribers,
+		"downloads":  m.Downloads,
+		"enableds":   m.Subscribers,
+		"likes":      m.Likes,
+		"subscribes": m.Subscribers,
+		"views":      m.Downloads + m.Subscribers + 1,
+		"rating":     m.Likes,
+	}
+
 	isAuthor := viewerID != "" && m.AuthorAccountID != "" && viewerID == m.AuthorAccountID
 
-	return map[string]any{
-		"content_id":             idStr,
-		"id":                     idStr,
-		"name":                   m.Name,
-		"title":                  m.Name,
-		"summary":                m.Summary,
-		"description":            m.Description,
-		"product":                "DOOM",
-		"author_buid":            accountBUID(firstNonEmpty(m.AuthorAccountID, m.AuthorName)),
-		"author_displayname":     m.AuthorName,
-		"author_official":        m.AuthorOfficial,
-		"author_verified":        m.AuthorOfficial,
-		"is_author":              isAuthor,
-		"cover_image":            coverURL,
-		"media":                  media,
-		"videos":                 []any{},
-		"category":               store.CategoryLabel(m.Category),
-		"categories":             cats,
-		"tags":                   m.Tags,
-		"platforms":              []string{"NX", "WINDOWS"},
-		"platform_id":            "NX",
-		"version":                m.Version,
-		"release_notes":          m.ReleaseNotes,
-		"content_version_id":     verID,
-		"content_versions":       []any{versionObj},
-		"draft_content_versions": []any{},
-		"download_url":           downloadURL,
-		"size":                   m.WadSize,
-		"md5":                    m.WadMD5,
-		"sha1":                   m.WadSHA1,
-		"downloads":              m.Downloads,
-		"subscribers":            m.Subscribers,
-		"bookmarks":              m.Subscribers,
-		"likes":                  m.Likes,
-		"rating":                 m.Likes,
-		"subscribed":             m.ViewerSubscribed,
-		"bookmarked":             m.ViewerBookmarked,
-		"liked":                  m.ViewerLiked,
-		"beta":                   false,
-		"status":                 "STATUS_SUCCESS",
-		"created":                m.CreatedAt.UTC().Format(time.RFC3339),
-		"updated":                m.UpdatedAt.UTC().Format(time.RFC3339),
+	out := map[string]any{
+		"content_id":           idStr,
+		"default_locale":       "en",
+		"supported_locales":    []string{"en"},
+		"product":              "DOOM",
+		"title":                m.Name,
+		"description":          firstNonEmpty(m.Description, m.Summary),
+		"overview":             firstNonEmpty(m.Summary, m.Description),
+		"content_type":         "MOD",
+		"custom_data":          map[string]any{},
+		"author_displayname":   m.AuthorName,
+		"author_price":         0,
+		"author_buid":          authorBUID,
+		"updated_buid":         authorBUID,
+		"published_buid":       authorBUID,
+		"deleted_buid":         "",
+		"ctime":                ctime,
+		"utime":                utime,
+		"ptime":                ctime,
+		"dtime":                0,
+		"achievement_friendly": true,
+		"beta":                 false,
+		"deleted":              false,
+		"maintenance":          false,
+		"moderated":            false,
+		"published":            true,
+		"restricted":           false,
+		"is_author":            isAuthor,
+		"editable":             isAuthor,
+		"marketplace":          false,
+		"review_revision":      false,
+		"user_reported":        false,
+		"author_verified":      m.AuthorOfficial,
+		"author_official":      m.AuthorOfficial,
+		"liked":                m.ViewerLiked,
+		"subscribed":           m.ViewerSubscribed,
+		"bookmarked":           m.ViewerBookmarked,
+		"hardware_platforms":   []string{"NINTENDOSWITCH", "WINDOWS"},
+		"categories":           []string{store.CategoryLabel(m.Category)},
+		"required_dlc":         []any{},
+		"required_mods":        []any{},
+		"moderation_state":     "MODERATION_STATE_APPROVED",
+		"status":               "STATUS_SUCCESS",
+		"stats": map[string]any{
+			"totals":    statsTotals,
+			"platforms": map[string]any{"NINTENDOSWITCH": statsTotals},
+		},
+		"screenshot_images": []any{},
+		"videos":            []any{},
+		"download":          downloads,
+		"release_notes":     releaseNotes,
 	}
+	if coverObj != nil {
+		out["cover_image"] = coverObj
+		out["preview_image"] = previewObj
+	}
+	return out
 }
 
 func (s *Service) viewerAccountID(r *http.Request) string {
@@ -822,7 +879,7 @@ func (s *Service) resolveSession(r *http.Request, body map[string]any) (store.Bn
 		}
 	}
 	if body != nil {
-		for _, k := range []string{"session_id", "bnet_login_token", "login_token"} {
+		for _, k := range []string{"session_token", "session_id", "bnet_login_token", "login_token"} {
 			if v, ok := body[k].(string); ok && strings.TrimSpace(v) != "" {
 				candidates = append(candidates, strings.TrimSpace(v))
 			}
@@ -837,6 +894,28 @@ func (s *Service) resolveSession(r *http.Request, body map[string]any) (store.Bn
 		}
 	}
 	return store.BnetSession{}, false
+}
+
+func findJWT(v any) string {
+	switch x := v.(type) {
+	case string:
+		if strings.Count(x, ".") == 2 && len(x) > 40 {
+			return x
+		}
+	case map[string]any:
+		for _, val := range x {
+			if tok := findJWT(val); tok != "" {
+				return tok
+			}
+		}
+	case []any:
+		for _, item := range x {
+			if tok := findJWT(item); tok != "" {
+				return tok
+			}
+		}
+	}
+	return ""
 }
 
 func writePlatformOK(w http.ResponseWriter, resp any) {

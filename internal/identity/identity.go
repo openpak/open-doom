@@ -58,7 +58,7 @@ func (c *Client) VerifyNSA(ctx context.Context, token string) (Identity, error) 
 	if c == nil {
 		return out, ErrUnavailable
 	}
-	body, err := json.Marshal(map[string]any{"identity_token": token})
+	body, err := json.Marshal(map[string]any{"id_token": token})
 	if err != nil {
 		return out, ErrUnavailable
 	}

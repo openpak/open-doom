@@ -189,8 +189,8 @@ func TestBnetFullLifecycle(t *testing.T) {
 	h := svc.Handler()
 
 	// 1. External login with Switch NSA JWT
-	loginBody := bytes.NewBufferString(`{"token":"hdr.pay.sig","platform":"NINTENDONSA"}`)
-	req := httptest.NewRequest(http.MethodPost, "https://api.bethesda.net/beam/accounts/external-login", loginBody)
+	loginBody := bytes.NewBufferString(`{"token":"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlMTIzNDU2Nzg5MA","platform":"NINTENDONSA"}`)
+	req := httptest.NewRequest(http.MethodPost, "https://api.bethesda.net/session/external-login", loginBody)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -200,18 +200,18 @@ func TestBnetFullLifecycle(t *testing.T) {
 		Platform struct {
 			Code     int `json:"code"`
 			Response struct {
-				SessionID string `json:"session_id"`
-				Username  string `json:"username"`
+				SessionToken string `json:"session_token"`
+				Username     string `json:"username"`
 			} `json:"response"`
 		} `json:"platform"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &loginResp); err != nil {
 		t.Fatal(err)
 	}
-	if loginResp.Platform.Code != 2000 || loginResp.Platform.Response.SessionID == "" || loginResp.Platform.Response.Username != "Doomguy" {
+	if loginResp.Platform.Code != 2000 || loginResp.Platform.Response.SessionToken == "" || loginResp.Platform.Response.Username != "Doomguy" {
 		t.Fatalf("unexpected login response: %+v", loginResp)
 	}
-	sid := loginResp.Platform.Response.SessionID
+	sid := loginResp.Platform.Response.SessionToken
 
 	// 2. Curated list
 	req = httptest.NewRequest(http.MethodGet, "https://ugcmods.bethesda.net/ugcmods/v2/curated", nil)

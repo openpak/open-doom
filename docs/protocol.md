@@ -25,7 +25,8 @@ Standard BDK v2 responses wrap payloads in:
 
 | Method & Path | Purpose |
 | --- | --- |
-| `POST /beam/accounts/external-login`, `/external-login`, `/create-quick-account`, `/upgrade-token`, `/refresh-session` | Verifies Switch NSA JWT against `nx-baas` (`/internal/switch/identity`) and issues a persisted `session_id` + `bnet_login_token` |
+| `POST /session/external-login`, `/beam/accounts/external-login`, `/create-quick-account`, `/upgrade-token`, `/refresh-session` | Verifies Switch NSA JWT against `nx-baas` (`/internal/switch/identity` via `id_token`) and returns BDK v2 `ConvertInternalAuthResult` (`session_token`, `buid`, `username`, `time_to_expire`, `time_to_refresh`, `session_type`, `external_account`) |
+| `GET /starcore/status`, `POST /log/v3/collect_logdata` | Service status check and telemetry sink |
 | `GET /beam/accounts/v2/me`, `/accounts/v2/me` | Returns active player BUID, display name, and `account_type: "FULL"` |
 | `GET /beam/legal_documents/required`, `/legal_documents/required` | Returns empty list so players enter Mods without legal prompts |
 | `POST /beam/legal_documents/accept`, `/legal_documents/accept` | Returns `accepted: true` |
